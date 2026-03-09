@@ -117,7 +117,10 @@ dependencies {
     api platform("org.apache.groovy:groovy-bom:$groovyVersion")
     api "org.apache.groovy:groovy"
 
-    // TEMP: SceneGraphBuilder imports groovy.swing.*; keep until refactor
+    // TODO v1.2: groovy-swing sole dependency is FactoryBuilderSupport (SceneGraphBuilder base class).
+    // CollectionFactory was rewritten to avoid groovy.swing.factory.CollectionFactory.
+    // Removing requires migrating SceneGraphBuilder off FactoryBuilderSupport to a custom base.
+    // Track: docs/SWING-DEPENDENCY-AUDIT.md
     implementation "org.apache.groovy:groovy-swing"
 
     // Jansi

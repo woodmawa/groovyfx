@@ -1,50 +1,113 @@
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
- * Copyright 2011-2021 the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright 2011-2024 the original author or authors.
  */
 package groovyx.javafx
 
-import javafx.beans.property.Property
-import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.binding.Bindings
+import javafx.beans.property.ReadOnlyObjectProperty
+import javafx.beans.property.ReadOnlyObjectWrapper
+import javafx.beans.value.ObservableValue
 import javafx.util.Subscription
 
 /**
- * A reactive state store inspired by Vuex/Pinia.
+ * A reactive state store inspired by Vuex/Pinia/Redux.
+ *
+ * Usage:
+ * <pre>
+ *   def store = new Store([count: 0])
+ *   store.addReducer("increment") { state, payload -> state + [count: state.count + 1] }
+ *   store.dispatch("increment")
+ *   store.subscribe { state -> println state }
+ *
+ *   // Derived computed value (memoised)
+ *   ObservableValue<Integer> count = store.select { it.count }
+ * </pre>
+ *
+ * @param <S> state type
  */
-class Store<T> {
-    private final Property<T> state = new SimpleObjectProperty<>()
+class Store<S> {
 
-    Store(T initialState) {
-        state.set(initialState)
+    private final ReadOnlyObjectWrapper<S> stateWrapper
+    private final Map<String, Closure<S>> reducers = [:]
+
+    Store(S initialState) {
+        stateWrapper = new ReadOnlyObjectWrapper<>(this, "state", initialState)
     }
 
-    T getState() { state.get() }
-    void setState(T newState) { state.set(newState) }
+    // ---- State access --------------------------------------------------------
+
+    ReadOnlyObjectProperty<S> stateProperty() { stateWrapper.readOnlyProperty }
+
+    S getState() { stateWrapper.get() }
+
+    /** Direct state replacement (use sparingly — prefer dispatch). */
+    void setState(S newState) { stateWrapper.set(newState) }
+
+    // ---- Reducer registry ---------------------------------------------------
 
     /**
-     * Update the state using a transformation closure.
+     * Register a reducer for a named action.
+     * Reducer signature: (S currentState, Object payload) -> S newState
+     * or: (S currentState) -> S newState  (payload ignored)
      */
-    void update(Closure<T> updater) {
-        state.set(updater.call(state.get()))
+    void addReducer(String actionName, Closure<S> reducer) {
+        reducers[actionName] = reducer
     }
+
+    // ---- Dispatch -----------------------------------------------------------
+
+    /**
+     * Dispatch a named action, optionally with a payload.
+     * Runs the registered reducer and updates state atomically on the calling thread.
+     * For JavaFX UI safety, call from the FX application thread or use Platform.runLater.
+     */
+    void dispatch(String actionName, Object payload = null) {
+        Closure<S> reducer = reducers[actionName]
+        if (reducer == null) {
+            throw new IllegalArgumentException("No reducer registered for action: '${actionName}'")
+        }
+        S current = stateWrapper.get()
+        S next = (reducer.maximumNumberOfParameters > 1)
+            ? reducer.call(current, payload)
+            : reducer.call(current)
+        stateWrapper.set(next)
+    }
+
+    // ---- Update shorthand ---------------------------------------------------
+
+    /**
+     * Update state using a transformation closure (no named action needed).
+     * updater: (S currentState) -> S newState
+     */
+    void update(Closure<S> updater) {
+        stateWrapper.set(updater.call(stateWrapper.get()))
+    }
+
+    // ---- Derived selectors --------------------------------------------------
+
+    /**
+     * Returns a memoised ObservableValue derived from the state.
+     * selector: (S state) -> V value
+     *
+     * The returned value updates whenever the state changes.
+     */
+    def <V> ObservableValue<V> select(Closure<V> selector) {
+        return Bindings.createObjectBinding(
+            { selector.call(stateWrapper.get()) } as java.util.concurrent.Callable<V>,
+            stateWrapper.readOnlyProperty
+        )
+    }
+
+    // ---- Subscriptions ------------------------------------------------------
 
     /**
      * Subscribe to state changes.
+     * listener: (S newState) -> void
+     * Returns a Subscription that can be cancelled with subscription.unsubscribe().
      */
-    Subscription subscribe(Closure subscriber) {
-        return state.subscribe { val -> subscriber.call(val) }
+    Subscription subscribe(Closure<Void> listener) {
+        return stateWrapper.subscribe { val -> listener.call(val) }
     }
 }

@@ -13,6 +13,7 @@ Comprehensive documentation is available in the `src/docs/asciidoc` directory an
 
 ### Key Guides:
 - [Getting Started](src/docs/asciidoc/getting_started.adoc)
+- [Controls](src/docs/asciidoc/controls.adoc)
 - [Modern Components](src/docs/asciidoc/modern_components.adoc)
 - [Advanced Features](src/docs/asciidoc/advanced_features.adoc)
 - [Component Authoring (SPI)](src/docs/asciidoc/component_authoring_guide.adoc)
@@ -20,15 +21,12 @@ Comprehensive documentation is available in the `src/docs/asciidoc` directory an
 
 ## Status
 
-**Current status:** Stable Baseline (v2.0.0)  
+**Current version:** `1.2.0`
 **Latest tested stack:**
-- Java 23 and 25 (LTS)
-- Groovy 5.0.3
+- Java 25 (LTS)
+- Groovy 5.0.4
 - OpenJFX 25.0.1
 - Gradle 9.1
-
-GroovyFX has passed a full semantic and DSL audit against modern JavaFX and is
-now at a stable 2.0.0 release.
 
 ---
 
@@ -123,8 +121,8 @@ This makes GroovyFX tests reliable in CI and on modern JDKs.
 
 ## Requirements
 
-- Java 23 or 25 (JDK 23+ required for JavaFX 25)
-- Groovy 5.0.3+
+- Java 25 (JDK 25+ recommended)
+- Groovy 5.0.4+
 - JavaFX 25.x
 
 JavaFX must be available either via build dependencies
@@ -136,27 +134,98 @@ or a locally installed OpenJFX distribution.
 
 ```bash
 ./gradlew clean test
+./gradlew jar
+./gradlew asciidoctor   # generate docs
+./gradlew publishToMavenLocal
 ```
+
+---
+
+## Reactive Store API
+
+GroovyFX includes a lightweight reactive state store:
+
+```groovy
+def store = new Store([count: 0])
+store.addReducer("increment") { state -> [count: state.count + 1] }
+store.addReducer("add")       { state, n -> [count: state.count + n] }
+
+store.dispatch("increment")
+store.dispatch("add", 5)
+
+println store.state   // [count: 6]
+
+// Derived computed values
+def countView = store.select { it.count }
+countView.addListener { obs, o, n -> println "Count is now $n" }
+
+// Subscribe
+store.subscribe { state -> println "State changed: $state" }
+```
+
+---
+
+## Known Limitations
+
+### groovy-swing dependency
+
+GroovyFX currently depends on `org.apache.groovy:groovy-swing` because
+`SceneGraphBuilder extends FactoryBuilderSupport`, which is declared in the
+`groovy-swing` module. No actual Swing code is used.
+
+**Root cause:** `FactoryBuilderSupport` provides the builder DSL mechanism
+(factory registration, attribute delegation, node lifecycle hooks).
+
+**Plan:** Migrate `SceneGraphBuilder` to a custom `GroovyFXBuilderSupport` base
+class in v1.2, removing the groovy-swing dependency entirely.
+
+See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 
 ---
 
 ## Roadmap
 
-### Completed
+### Completed (v1.1.0)
 - JavaFX 25 migration
 - Removal of legacy internals and illegal access
 - Container semantic fixes
-- Modern Component Pack (Card, Badge, ToggleSwitch, Icon, etc.)
-- Reactive State Management (Store API)
+- Modern Component Pack:
+  - Card, Badge, ToggleSwitch, Icon, IconButton, IconToggleButton
+  - Ribbon (Office-style tabbed toolbar)
+  - Carousel, FormLayout, FormField, ResponsivePane
+  - PaletteView (TreeView + TitledPane rendering strategies)
+  - Notification / NotificationService
+  - PopupModuleService
+- **v1.1 New Components:**
+  - CommandBar — lightweight action toolbar with overflow support
+  - SplitButton — primary button + attached popup menu
+  - NumberField — validated numeric text field with min/max/decimal-places
+  - MaskedField — text field with input mask (##/##/#### etc.)
+  - DataGrid — sortable, filterable, paginated TableView wrapper
+  - CheckTreeView — TreeView with tri-state checkboxes and propagation
+  - Breadcrumb — navigation breadcrumb trail with overflow
+  - TagInput (ChipInput) — multi-tag entry field
+- Reactive State Management (Store API) — reducers, dispatch, select, subscribe
 - JavaFX 25 Subscription API integration
 - Responsive Layout support (ResponsivePane, FormLayout)
-- Enhanced SPI for external component authoring
+- Enhanced SPI for external component authoring (SceneGraphAddon / ServiceLoader)
+- Blueprint system — zero-parse-cost DSL template instantiation
+  - SPI bridge: registered factory types visible to Blueprint type index
+- SceneGraphBuilder decomposition into trait mix-ins (builder/ package)
+- PaletteView consolidation — single canonical class with TREE_VIEW / TITLED_PANE strategies
 - Full Documentation refresh (Asciidoc)
 
-### Planned
+### Planned (v1.2)
+- Remove groovy-swing dependency (migrate off FactoryBuilderSupport)
+- Virtual/lazy rendering (VirtualFlow DSL wrapper)
+- Design token / CSS custom property system
+- Stepper / Wizard component
+- DatePicker / TimePicker enhanced wrappers
+- ColorPicker enhanced wrapper
+- FileUpload drop-zone
+- Keyboard shortcut registry (extends ActionRegistry)
 - Continuous CI matrix expansion
 - Community component library integrations
-- Performance benchmarking vs. web frameworks
 
 ---
 

@@ -1,6 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2011-2024 the original author or authors.
+ */
 package groovyx.javafx.components
 
-import groovyx.javafx.components.action.Action
 import groovyx.javafx.components.palette.PaletteGroup
 import groovyx.javafx.components.palette.PaletteItem
 import groovyx.javafx.components.palette.PaletteModel
@@ -8,36 +12,58 @@ import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue
+import javafx.geometry.Pos
 import javafx.scene.control.*
+import javafx.scene.image.Image
+import javafx.scene.image.ImageView
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.VBox
 
 /**
- * Generic palette container:
- * - Left rail (Create/Explore)
- * - Top mini toolbar (expand/collapse)
- * - Center grouped tool list (TreeView)
+ * Generic palette container supporting two rendering strategies:
  *
- * App provides a PaletteModel and listens to events.
+ * TREE_VIEW (default):
+ *   - Left rail (Create/Explore mode toggle)
+ *   - Top mini toolbar (expand/collapse all)
+ *   - Center: grouped tool list in a TreeView
+ *
+ * TITLED_PANE:
+ *   - VBox of collapsible TitledPane groups
+ *   - Each item rendered as a full-width Button
+ *
+ * App provides a PaletteModel and listens to onItemSelected / onItemActivated.
  */
 class PaletteView extends BorderPane {
 
     enum Mode { CREATE, EXPLORE }
 
+    /**
+     * Rendering strategy for the palette content.
+     * TREE_VIEW: TreeView with mode rail (default).
+     * TITLED_PANE: VBox of collapsible TitledPanes with button items.
+     */
+    enum RenderStrategy { TREE_VIEW, TITLED_PANE }
+
     final ObjectProperty<Mode> modeProperty = new SimpleObjectProperty<>(Mode.CREATE)
     final ObjectProperty<PaletteModel> modelProperty = new SimpleObjectProperty<>(null)
 
-    /** Fires on single selection of a leaf item */
+    /** Rendering strategy — set before first display. */
+    RenderStrategy renderStrategy = RenderStrategy.TREE_VIEW
+
+    /** Fires on single selection of a leaf item (TREE_VIEW strategy). */
     Closure onItemSelected
 
-    /** Fires on activation of a leaf item (double-click or Enter) */
+    /** Fires on activation of a leaf item (double-click, Enter, or button click). */
     Closure onItemActivated
 
-    // UI parts
+    // ---- TREE_VIEW UI parts
     private final ToggleButton createBtn = new ToggleButton("Create")
     private final ToggleButton exploreBtn = new ToggleButton("Explore")
     private final TreeView<Object> tree = new TreeView<>()
     private final TreeItem<Object> root = new TreeItem<>("ROOT")
+
+    // ---- TITLED_PANE UI parts
+    private final VBox titledPaneContainer = new VBox(6)
 
     PaletteView() {
         buildUI()
@@ -50,15 +76,24 @@ class PaletteView extends BorderPane {
     Mode getMode() { modeProperty.get() }
     void setMode(Mode m) { modeProperty.set(m) }
 
-    private void buildUI() {
+    // -------------------------------------------------------------------------
+    // UI construction
+    // -------------------------------------------------------------------------
 
+    private void buildUI() {
+        if (renderStrategy == RenderStrategy.TITLED_PANE) {
+            buildTitledPaneUI()
+        } else {
+            buildTreeViewUI()
+        }
+    }
+
+    private void buildTreeViewUI() {
         // ---- top mini toolbar
         def expandAllBtn = new Button("+")
         expandAllBtn.tooltip = new Tooltip("Expand all")
-
         def collapseAllBtn = new Button("-")
         collapseAllBtn.tooltip = new Tooltip("Collapse all")
-
         def tb = new ToolBar(expandAllBtn, collapseAllBtn)
         setTop(tb)
 
@@ -67,10 +102,8 @@ class PaletteView extends BorderPane {
         createBtn.toggleGroup = tg
         exploreBtn.toggleGroup = tg
         createBtn.selected = true
-
         createBtn.maxWidth = Double.MAX_VALUE
         exploreBtn.maxWidth = Double.MAX_VALUE
-
         def rail = new VBox(createBtn, exploreBtn)
         rail.styleClass.add("palette-rail")
         setLeft(rail)
@@ -80,50 +113,59 @@ class PaletteView extends BorderPane {
         tree.showRoot = false
         setCenter(tree)
 
-        // Expand/collapse behavior
         expandAllBtn.setOnAction { expandAll(root, true) }
         collapseAllBtn.setOnAction { expandAll(root, false) }
     }
 
-    private void wire() {
+    private void buildTitledPaneUI() {
+        titledPaneContainer.styleClass.add("palette-view")
+        setCenter(new ScrollPane(titledPaneContainer).tap {
+            fitToWidth = true
+            styleClass.add("palette-scroll")
+        })
+    }
 
-        // mode updates
+    // -------------------------------------------------------------------------
+    // Wiring
+    // -------------------------------------------------------------------------
+
+    private void wire() {
         createBtn.setOnAction { modeProperty.set(Mode.CREATE) }
         exploreBtn.setOnAction { modeProperty.set(Mode.EXPLORE) }
 
-        // rebuild tree when model changes (or mode changes if you provide different models per mode)
-        modelProperty.addListener ( { ObservableValue obs, oldV, newV ->
-            rebuildTree(newV)
-        }  as ChangeListener<PaletteModel> )
-
-        // selection event
-        tree.selectionModel.selectedItemProperty().addListener ({ ObservableValue obs, oldV, newV ->
-            def v = newV?.value
-            if (v instanceof PaletteItem) {
-                onItemSelected?.call(v)
+        modelProperty.addListener({ ObservableValue obs, oldV, newV ->
+            if (renderStrategy == RenderStrategy.TITLED_PANE) {
+                rebuildTitledPanes(newV)
+            } else {
+                rebuildTree(newV)
             }
-        }  as ChangeListener<TreeItem> )
+        } as ChangeListener<PaletteModel>)
 
-        // activation (double click)
-        tree.setOnMouseClicked { evt ->
-            if (evt.clickCount < 2) return
-            def item = tree.selectionModel.selectedItem
-            if (item?.value instanceof PaletteItem) {
-                onItemActivated?.call(item.value)
-            }
-            evt.consume()
-        }
+        if (renderStrategy == RenderStrategy.TREE_VIEW) {
+            tree.selectionModel.selectedItemProperty().addListener({ ObservableValue obs, oldV, newV ->
+                def v = newV?.value
+                if (v instanceof PaletteItem) onItemSelected?.call(v)
+            } as ChangeListener<TreeItem>)
 
-        // activation (Enter key)
-        tree.setOnKeyPressed { evt ->
-            if (evt.code?.name() != "ENTER") return
-            def item = tree.selectionModel.selectedItem
-            if (item?.value instanceof PaletteItem) {
-                onItemActivated?.call(item.value)
+            tree.setOnMouseClicked { evt ->
+                if (evt.clickCount < 2) return
+                def item = tree.selectionModel.selectedItem
+                if (item?.value instanceof PaletteItem) onItemActivated?.call(item.value)
+                evt.consume()
             }
-            evt.consume()
+
+            tree.setOnKeyPressed { evt ->
+                if (evt.code?.name() != "ENTER") return
+                def item = tree.selectionModel.selectedItem
+                if (item?.value instanceof PaletteItem) onItemActivated?.call(item.value)
+                evt.consume()
+            }
         }
     }
+
+    // -------------------------------------------------------------------------
+    // TreeView rebuild
+    // -------------------------------------------------------------------------
 
     private void rebuildTree(PaletteModel model) {
         root.children.clear()
@@ -132,41 +174,86 @@ class PaletteView extends BorderPane {
         model.groups?.each { PaletteGroup g ->
             def gItem = new TreeItem<Object>(g)
             gItem.expanded = true
-
             g.items?.each { PaletteItem it ->
-                def leaf = new TreeItem<Object>(it)
-                gItem.children.add(leaf)
+                gItem.children.add(new TreeItem<Object>(it))
             }
             root.children.add(gItem)
         }
 
-        // cell rendering: show label for groups/items
         tree.setCellFactory { tv ->
             new TreeCell<Object>() {
                 @Override
                 protected void updateItem(Object item, boolean empty) {
                     super.updateItem(item, empty)
-                    if (empty || item == null) {
-                        text = null
-                        graphic = null
-                        disable = false
-                        return
-                    }
+                    if (empty || item == null) { text = null; graphic = null; disable = false; return }
                     if (item instanceof PaletteGroup) {
-                        text = ((PaletteGroup)item).label
-                        disable = false
+                        text = ((PaletteGroup) item).label; disable = false
                     } else if (item instanceof PaletteItem) {
-                        def pi = (PaletteItem)item
-                        text = pi.label
-                        disable = !pi.enabled
+                        def pi = (PaletteItem) item
+                        text = pi.label; disable = !pi.enabled
                     } else {
-                        text = item.toString()
-                        disable = false
+                        text = item.toString(); disable = false
                     }
                 }
             }
         }
     }
+
+    // -------------------------------------------------------------------------
+    // TitledPane rebuild (TITLED_PANE strategy)
+    // -------------------------------------------------------------------------
+
+    private void rebuildTitledPanes(PaletteModel model) {
+        titledPaneContainer.children.clear()
+        if (!model) return
+        model.groups?.each { PaletteGroup group ->
+            titledPaneContainer.children.add(buildGroup(group))
+        }
+    }
+
+    /**
+     * Builds a collapsible TitledPane for a PaletteGroup.
+     * Used by the TITLED_PANE rendering strategy.
+     */
+    protected TitledPane buildGroup(PaletteGroup group) {
+        def content = new VBox(2)
+        content.styleClass.add("palette-group-content")
+        group.items?.each { PaletteItem item ->
+            content.children.add(buildItemButton(item))
+        }
+        def tp = new TitledPane(group.label, content)
+        tp.expanded = group.expanded
+        tp.collapsible = group.collapsible
+        tp.styleClass.add("palette-group")
+        return tp
+    }
+
+    /**
+     * Builds a full-width Button for a PaletteItem.
+     * Used by the TITLED_PANE rendering strategy.
+     */
+    protected Button buildItemButton(PaletteItem item) {
+        def b = new Button(item.label)
+        b.alignment = Pos.CENTER_LEFT
+        if (item.tooltip) b.tooltip = new Tooltip(item.tooltip)
+        b.disable = !item.enabled
+        b.maxWidth = Double.MAX_VALUE
+        b.styleClass.add("palette-item")
+        if (item.icon) {
+            def url = getClass().getResource(item.icon)
+            if (url) {
+                def iv = new ImageView(new Image(url.toExternalForm()))
+                iv.styleClass.add("palette-item-icon")
+                b.graphic = iv
+            }
+        }
+        b.setOnAction { onItemActivated?.call(item) }
+        return b
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
 
     private static void expandAll(TreeItem<?> item, boolean expanded) {
         if (item == null) return

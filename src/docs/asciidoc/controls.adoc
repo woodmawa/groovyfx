@@ -57,7 +57,7 @@ The following table describes the properties used by JavaFX components that supp
 
 Any of the Action's properties may be skipped when using factory nodes, this avoids setting a text value on a toolbar button for example.
 In order to skip a property simply use the @skip@ prefix. The following example shows the usage of Actions in both menuItems and toolbar
-buttons; the menuItems will display both icons and text wehereas the toolbar buttons will only display the icons
+buttons; the menuItems will display both icons and text whereas the toolbar buttons will only display the icons
 
 [source,groovy]
 ----
@@ -65,7 +65,7 @@ actions {
     fxaction(id: 'copyAction',
         icon: 'icons/copy.png',
         onAction: { /* copy content */ }
-    fxaction(id: 'cutyAction',
+    fxaction(id: 'cutAction',
         icon: 'icons/cut.png',
         onAction: { /* cut content */ }
     fxaction(id: 'pasteAction',
@@ -73,7 +73,7 @@ actions {
         onAction: { /* paste content */ }
 }
 
-meuBar {
+menuBar {
     menu(text: "Edit") {
          menuItem(cutAction)
          menuItem(copyAction)
@@ -85,6 +85,48 @@ toolBar {
     button(cutAction,   skipName: true)
     button(copyAction,  skipName: true)
     button(pasteAction, skipName: true)
+}
+----
+
+=== CommandBar
+
+`commandBar` is a lightweight action toolbar (extends `ToolBar`) with DSL-friendly methods for adding buttons,
+separators, spacers, and toggle buttons.  Items that don't fit can overflow into a menu (planned for v1.2).
+
+[source,groovy]
+----
+commandBar {
+    command("New")  { println "New clicked" }
+    command("Open") { println "Open clicked" }
+    separator()
+    command("Save") { println "Save clicked" }
+    spacer()                                    // flexible spacer fills remaining space
+    toggle("Bold", false) { state -> applyBold(state) }
+}
+----
+
+You can also pass an `Action` instance directly:
+
+[source,groovy]
+----
+commandBar {
+    command(saveAction)   // groovyx.javafx.components.action.Action
+    command(undoAction)
+}
+----
+
+=== SplitButton
+
+`splitButton` renders as a primary `Button` + a small arrow that opens a popup menu. The primary click fires
+`onAction`; the arrow shows `items`.
+
+[source,groovy]
+----
+splitButton(text: "Save", onAction: { println "Save clicked" }) {
+    item("Save As...") { println "Save As" }
+    item("Export PDF") { println "Export" }
+    separator()
+    item("Discard")    { println "Discard" }
 }
 ----
 
@@ -105,4 +147,341 @@ def data = [
 tableView(items: data, autoColumns: data)
 ----
 
+=== DataGrid
+
+`dataGrid` is a sortable, filterable, paginated `TableView` wrapper. Columns are declared with a
+`column(Map)` DSL method or a `column(String, Closure)` value-extractor form.
+
+[source,groovy]
+----
+def people = FXCollections.observableArrayList(
+    new Person("Alice", "alice@example.com", 30),
+    new Person("Bob",   "bob@example.com",   25)
+)
+
+vbox {
+    textField(promptText: "Filter...").tap { tf ->
+        tf.textProperty().addListener { obs, o, n ->
+            grid.filter = { Person p -> p.name.toLowerCase().contains(n) }
+        }
+    }
+    def grid = dataGrid()
+    grid.items = people
+    grid.column(header: "Name",  property: "name",  width: 150)
+    grid.column(header: "Email", property: "email", width: 200)
+    grid.column(header: "Age",   property: "age",   width: 80)
+}
+----
+
+Programmatic filtering:
+
+[source,groovy]
+----
+grid.filter = { Person p -> p.age > 25 }   // Predicate<T>
+----
+
+=== CheckTreeView
+
+`checkTreeView` wraps a `TreeView` with tri-state checkboxes. Checking a parent automatically
+checks all children; partial checks show as indeterminate.
+
+[source,groovy]
+----
+def root = CheckTreeItem.of("Root",
+    CheckTreeItem.of("Fruits",
+        CheckTreeItem.of("Apple"),
+        CheckTreeItem.of("Banana")
+    ),
+    CheckTreeItem.of("Vegetables",
+        CheckTreeItem.of("Carrot")
+    )
+)
+
+checkTreeView().tap { ctv ->
+    ctv.root = root
+    ctv.propagateDown = true   // checking parent checks children (default)
+    ctv.propagateUp   = true   // partial children make parent indeterminate
+}
+----
+
+Retrieve all checked items:
+
+[source,groovy]
+----
+def selected = ctv.checkedItems   // ObservableList<CheckTreeItem<T>>
+----
+
+== Text Input
+
+=== NumberField
+
+`numberField` is a `TextField` variant that restricts input to numeric values, applies `:invalid`
+CSS pseudo-class for out-of-range or non-numeric text, and exposes a `valueProperty()`.
+
+[source,groovy]
+----
+numberField(min: 0, max: 100, decimalPlaces: 2, value: 42.5).tap { nf ->
+    nf.valueProperty().addListener { obs, o, n -> println "Value: $n" }
+}
+----
+
+Properties:
+
+[options="header"]
+|===
+| Property | Type | Default | Description
+| `value`         | `double`  | 0.0              | Current parsed value
+| `min`           | `double`  | `-Double.MAX_VALUE` | Minimum allowed value
+| `max`           | `double`  | `Double.MAX_VALUE`  | Maximum allowed value
+| `decimalPlaces` | `int`     | -1 (unrestricted)   | Decimal place constraint
+| `allowNegative` | `boolean` | true             | Whether negative values are accepted
+|===
+
+=== MaskedField
+
+`maskedField` is a `TextField` variant that enforces a positional input mask.
+
+Mask characters:
+
+* `#` — digit
+* `A` — letter
+* `*` — any character
+* anything else — literal (auto-inserted, non-editable)
+
+[source,groovy]
+----
+maskedField(mask: "##/##/####", placeholder: "_").tap { mf ->
+    mf.rawValueProperty().addListener { obs, o, n -> println "Raw: $n" }
+    println mf.complete   // true when all editable positions filled
+}
+----
+
+Example masks:
+
+[options="header"]
+|===
+| Mask             | Example Input  | Use Case
+| `##/##/####`     | `25/03/2026`   | Date (DD/MM/YYYY)
+| `(###) ###-####` | `(555) 123-4567` | US phone number
+| `AA-###-AAA`     | `AB-123-XYZ`   | Custom code
+|===
+
 == File Choosers
+
+== Navigation
+
+=== Breadcrumb
+
+`breadcrumb` renders a horizontal navigation trail. All crumbs except the last are clickable; clicking
+a crumb calls `onCrumbSelected` and trims the items list to that position.
+
+[source,groovy]
+----
+def bc = breadcrumb()
+bc.crumb("Home", "home-data")
+bc.crumb("Products", "products-data")
+bc.crumb("Electronics")   // last item — non-clickable (current location)
+
+bc.onCrumbSelected = { evt ->
+    println "Navigated to: ${evt.source.label}"
+}
+----
+
+DSL crumb forms:
+
+[source,groovy]
+----
+bc.crumb("Label")                          // label only
+bc.crumb("Label", someData)                // label + data payload
+bc.crumb("Label", graphicNode, someData)   // label + graphic + data
+----
+
+== Tags and Chips
+
+=== TagInput
+
+`tagInput` provides a multi-tag entry field — a `FlowPane` of chip labels (each with an × button)
+plus a `TextField`. Press Enter or comma to commit a new tag.
+
+[source,groovy]
+----
+def ti = tagInput(placeholder: "Add tag...", maxTags: 10, allowDuplicates: false)
+ti.tags("GroovyFX", "JavaFX")
+
+ti.tags.addListener { change ->
+    println "Tags: ${ti.tags}"
+}
+----
+
+Programmatic API:
+
+[source,groovy]
+----
+ti.addTag("Groovy")    // returns false if rejected (duplicate / limit)
+ti.removeTag("Java")
+ti.tags.clear()
+----
+
+
+== Input Fields (v1.2)
+
+=== CurrencyField
+
+`currencyField` extends `NumberField` with ISO 4217 currency formatting.
+On focus-lost the value is formatted (e.g. `£1,234.56`); on focus-gained the raw number is shown for editing.
+
+[source,groovy]
+----
+currencyField(currencyCode: "GBP", locale: Locale.UK) { cf ->
+    cf.setTypedValue(new BigDecimal("1234.56"))
+    cf.typedValueProperty().addListener { obs, o, n -> println "Value: $n" }
+}
+----
+
+Properties:
+
+[options="header"]
+|===
+| Property       | Type          | Default              | Description
+| `currencyCode` | `String`      | `"GBP"`              | ISO 4217 currency code
+| `locale`       | `Locale`      | `Locale.getDefault()` | Formatting locale
+| `showSymbol`   | `boolean`     | `true`               | Prefix/suffix the currency symbol on display
+| `typedValue`   | `BigDecimal`  | `BigDecimal.ZERO`    | Typed value (not String)
+|===
+
+=== DataGrid v1.2 — Sorting and Pagination
+
+`dataGrid` gains three new properties in v1.2:
+
+[source,groovy]
+----
+def grid = dataGrid(sortable: true, paginated: true, pageSize: 20)
+grid.items = FXCollections.observableArrayList(myList)
+grid.addColumn(new TableColumn("Name"))
+----
+
+[options="header"]
+|===
+| Property    | Type      | Default | Description
+| `sortable`  | `boolean` | `true`  | Enable/disable column sort headers on all columns
+| `paginated` | `boolean` | `false` | Show a `Pagination` control below the table
+| `pageSize`  | `int`     | `25`    | Rows per page when paginated
+|===
+
+The `column(TableColumn)` method is now a DSL synonym for `addColumn(TableColumn)`.
+
+=== TagInput v1.2 — Limits and Autocomplete
+
+`tagInput` gains three new properties in v1.2:
+
+[source,groovy]
+----
+def ti = tagInput(maxTags: 5, allowDuplicates: false)
+ti.suggestions.addAll("Java", "Groovy", "Kotlin", "Scala")
+----
+
+[options="header"]
+|===
+| Property          | Type                    | Default | Description
+| `maxTags`         | `int`                   | `-1`    | Maximum tags (-1 = unlimited)
+| `allowDuplicates` | `boolean`               | `false` | Whether duplicate tag values are accepted
+| `suggestions`     | `ObservableList<String>` | `[]`   | Autocomplete list — shows a filtered ContextMenu
+|===
+
+== Navigation (v1.2)
+
+=== Stepper / Wizard
+
+`stepper` is a multi-step wizard component with a header indicator bar, content area, and Prev/Next buttons.
+
+[source,groovy]
+----
+stepper(onComplete: { println "Done!" }) {
+    step(label: "Account") {
+        vbox {
+            textField(promptText: "Username")
+            passwordField(promptText: "Password")
+        }
+    }
+    step(label: "Profile") {
+        vbox {
+            textField(promptText: "Full Name")
+        }
+    }
+    step(label: "Review") {
+        label("Check your details and click Finish.")
+    }
+}
+----
+
+Step indicators show CSS pseudo-classes `:completed`, `:active`, and `:pending`.
+
+Properties:
+
+[options="header"]
+|===
+| Property       | Type                      | Default | Description
+| `currentIndex` | `int`                     | `0`     | Active step (0-based)
+| `linear`       | `boolean`                 | `true`  | Block `next()` if current step's `valid=false`
+| `onComplete`   | `Closure`                 | `null`  | Called when Finish is clicked on the last step
+| `steps`        | `ObservableList<StepperStep>` | `[]` | Read-only list of steps
+|===
+
+`StepperStep` properties: `label` (String), `valid` (boolean, blocks linear advance when false), `content` (Node).
+
+== App Support (v1.2)
+
+=== KeyboardShortcutRegistry
+
+`keyboardShortcutRegistry` registers global keyboard shortcuts that fire regardless of focus by installing
+a single `EventFilter` on a `Scene`.
+
+[source,groovy]
+----
+def registry = keyboardShortcutRegistry {
+    shortcut(keys: "Ctrl+S",       action: { save() })
+    shortcut(keys: "Ctrl+Z",       action: { undo() })
+    shortcut(keys: "Ctrl+Shift+Z", action: { redo() })
+    shortcut(keys: "F5",           action: { refresh() })
+}
+
+// Attach to the scene (typically done after the stage is showing)
+registry.install(primaryStage.scene)
+
+// Remove a shortcut at runtime
+registry.unregister("Ctrl+Z")
+----
+
+Key combinations are parsed via `KeyCombination.valueOf()` — the same format as JavaFX accelerator strings.
+
+== Feedback (v1.2)
+
+=== ProgressRing
+
+`progressRing` wraps `ProgressIndicator` with a declarative API.
+
+[source,groovy]
+----
+progressRing()                       // indeterminate spinner
+progressRing(progress: 0.75)         // 75% ring
+progressRing(ringStyle: "spinner")   // CSS spinner variant
+progressRing(radius: 40, progress: 0.5)
+----
+
+[options="header"]
+|===
+| Property    | Type     | Default  | Description
+| `progress`  | `double` | `-1.0`   | 0.0–1.0 or -1.0 for indeterminate
+| `ringStyle` | `String` | `"ring"` | `"ring"` or `"spinner"` CSS variant
+| `radius`    | `double` | `24.0`   | Preferred radius (prefWidth = radius * 2)
+|===
+
+=== Notification Toast
+
+`notification` / `notificationService` provide non-blocking toast overlays.
+
+[source,groovy]
+----
+// Imperative (works from any thread that posts to FX thread)
+NotificationService.show(primaryStage, "File saved!", Duration.seconds(2))
+----

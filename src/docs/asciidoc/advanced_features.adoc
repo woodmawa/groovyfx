@@ -30,20 +30,156 @@ When the pane's width is less than the breakpoint, children are stacked vertical
 
 == Reactive State Management (Store)
 
-The `Store` class provides a modern way to manage application state, inspired by patterns like Vuex or Pinia.
+The `Store` class provides a fully reactive state container inspired by Redux/Vuex/Pinia.
+
+=== Basic Usage
 
 [source,groovy]
 ----
-def store = new Store<Integer>(0)
+import groovyx.javafx.Store
 
-// Subscribe to changes
-store.subscribe { val ->
-    println "Count is now: ${val}"
+def store = new Store([count: 0, name: "Alice"])
+
+// Subscribe to all state changes
+store.subscribe { state -> println "State: $state" }
+
+// Direct replacement (no reducer)
+store.setState([count: 1, name: "Alice"])
+
+// Transformation closure
+store.update { s -> [count: s.count + 1, name: s.name] }
+----
+
+=== Reducers and Dispatch
+
+Register named reducers and dispatch actions:
+
+[source,groovy]
+----
+def store = new Store([count: 0])
+
+// Reducer with no payload
+store.addReducer("increment") { state ->
+    [count: state.count + 1]
 }
 
-// Update state
-store.setState(10)
-store.update { it + 1 }
+// Reducer with payload
+store.addReducer("add") { state, amount ->
+    [count: state.count + amount]
+}
+
+store.addReducer("reset") { state -> [count: 0] }
+
+// Dispatch
+store.dispatch("increment")
+store.dispatch("add", 10)
+store.dispatch("reset")
+
+println store.state.count   // 0
+----
+
+=== Derived Selectors
+
+`select()` returns a memoised `ObservableValue<V>` that recomputes whenever the state changes:
+
+[source,groovy]
+----
+def store = new Store([items: ["a", "b", "c"]])
+store.addReducer("add") { s, item -> [items: s.items + item] }
+
+// Derived value — updates automatically
+ObservableValue<Integer> itemCount = store.select { it.items.size() }
+println itemCount.value   // 3
+
+store.dispatch("add", "d")
+println itemCount.value   // 4
+
+// Bind directly to UI
+countLabel.textProperty().bind(
+    Bindings.createStringBinding({ "Items: ${itemCount.value}" }, itemCount)
+)
+----
+
+=== Observable State Property
+
+`stateProperty()` returns a `ReadOnlyObjectProperty<S>` for direct JavaFX binding:
+
+[source,groovy]
+----
+def store = new Store("hello")
+
+// Bind to a label
+label.textProperty().bind(store.stateProperty())
+----
+
+=== Full Example — Counter
+
+[source,groovy]
+----
+def store = new Store([count: 0])
+store.addReducer("inc")   { s -> [count: s.count + 1] }
+store.addReducer("dec")   { s -> [count: s.count - 1] }
+store.addReducer("reset") { s -> [count: 0] }
+
+def countLabel = store.select { it.count.toString() }
+
+vbox(spacing: 10, padding: 15) {
+    label().tap { lbl ->
+        lbl.textProperty().bind(
+            Bindings.createStringBinding({ "Count: ${store.state.count}" },
+                store.stateProperty())
+        )
+    }
+    hbox(spacing: 8) {
+        button(text: "+") { store.dispatch("inc") }
+        button(text: "-") { store.dispatch("dec") }
+        button(text: "Reset") { store.dispatch("reset") }
+    }
+}
+----
+
+== Blueprint System
+
+The Blueprint system separates DSL parse time from instantiation time. Define a UI template once;
+instantiate it many times at zero DSL cost.
+
+=== Defining a Blueprint
+
+[source,groovy]
+----
+// Using the SceneGraphBuilder instance method (preferred — includes SPI-registered components)
+def builder = new SceneGraphBuilder()
+BlueprintModule bp = builder.blueprint {
+    vbox(spacing: 10) {
+        label(text: { ctx -> ctx.title })
+        button(text: "OK", onAction: 'onOk')
+    }
+}
+----
+
+=== Instantiating a Blueprint
+
+[source,groovy]
+----
+// Zero DSL cost — no re-parsing
+Node instance1 = bp.blueprint.instantiate([title: "Form 1", handlers: [onOk: { println "OK 1" }]])
+Node instance2 = bp.blueprint.instantiate([title: "Form 2", handlers: [onOk: { println "OK 2" }]])
+----
+
+=== SPI Bridge (v1.1+)
+
+From v1.1, the Blueprint type index is populated dynamically from all factories registered on the
+builder instance (including SPI addons), not just the static built-in set. This means external
+components are automatically available in Blueprint DSL closures.
+
+[source,groovy]
+----
+// SPI addon registers 'myWidget' — now available in blueprints
+BlueprintModule bp = builder.blueprint {
+    vbox {
+        myWidget(text: { ctx -> ctx.label })   // works if SPI addon is loaded
+    }
+}
 ----
 
 == Modern Components
@@ -77,3 +213,104 @@ def data = [
 
 tableView(items: data, autoColumns: data)
 ----
+
+
+== Keyboard Shortcut Registry (v1.2)
+
+`KeyboardShortcutRegistry` installs a single `EventFilter` on a `Scene` so shortcuts
+fire regardless of which node has focus.
+
+=== DSL Registration
+
+[source,groovy]
+----
+def registry = keyboardShortcutRegistry {
+    shortcut(keys: "Ctrl+S",       action: { save() })
+    shortcut(keys: "Ctrl+Z",       action: { undo() })
+    shortcut(keys: "Ctrl+Shift+Z", action: { redo() })
+    shortcut(keys: "F5",           action: { refresh() })
+}
+registry.install(primaryStage.scene)
+----
+
+=== Programmatic API
+
+[source,groovy]
+----
+import groovyx.javafx.appsupport.KeyboardShortcutRegistry
+import javafx.scene.input.KeyCombination
+
+def registry = new KeyboardShortcutRegistry()
+registry.register("Ctrl+N") { createNew() }
+registry.register(KeyCombination.valueOf("Alt+F4")) { closeApp() }
+registry.install(scene)
+
+// Remove at runtime
+registry.unregister("Ctrl+N")
+
+// Detach from scene
+registry.uninstall(scene)
+----
+
+Key combination strings use the same format as `KeyCombination.valueOf()` — e.g.
+`"Ctrl+S"`, `"Ctrl+Shift+Z"`, `"Alt+F4"`, `"F5"`.
+
+== Drag-and-Drop DSL Sugar (v1.2)
+
+GroovyFX adds fluent extension methods to `Node` for drag-and-drop wiring.
+
+=== Drag Source
+
+[source,groovy]
+----
+label("Drag me").draggable(transferMode: TransferMode.COPY) { dragboard ->
+    dragboard.setString("hello from drag")
+}
+----
+
+=== Drop Target
+
+[source,groovy]
+----
+pane.dropTarget(acceptModes: [TransferMode.COPY]) { event ->
+    println "Dropped: ${event.dragboard.string}"
+    event.setDropCompleted(true)
+}
+----
+
+=== Visual Feedback on Drag-Over
+
+[source,groovy]
+----
+// Adds/removes the CSS class automatically on drag-enter / drag-exit
+dropZonePane.onDragEnterStyle("drag-over-highlight")
+----
+
+=== Full Example
+
+[source,groovy]
+----
+hbox(spacing: 20, padding: 20) {
+
+    label("Drag me").tap { lbl ->
+        lbl.draggable(transferMode: TransferMode.COPY) { db ->
+            db.setString(lbl.text)
+        }
+    }
+
+    stackPane(prefWidth: 150, prefHeight: 80).tap { sp ->
+        sp.style = "-fx-border-color: gray; -fx-border-width: 1;"
+        sp.onDragEnterStyle("drag-highlight")
+
+        sp.dropTarget(acceptModes: [TransferMode.COPY]) { event ->
+            sp.children[0]?.text = event.dragboard.string
+            event.setDropCompleted(true)
+        }
+
+        label("Drop here")
+    }
+}
+----
+
+The extension methods are registered automatically via the Groovy extension module mechanism —
+no explicit import is needed in DSL code.

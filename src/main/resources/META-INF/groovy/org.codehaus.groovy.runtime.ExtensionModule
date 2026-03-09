@@ -13,5 +13,6 @@ groovyx.javafx.extension.ReadOnlyObjectPropertyExtension,\
 groovyx.javafx.extension.ReadOnlyListPropertyExtension,\
 groovyx.javafx.extension.ReadOnlyMapPropertyExtension,\
 groovyx.javafx.extension.NodeExtension,\
-groovyx.javafx.extension.ControlsExtension
+groovyx.javafx.extension.ControlsExtension,\
+groovyx.javafx.extension.DragDropExtension
 staticExtensionClasses=

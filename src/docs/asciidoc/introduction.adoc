@@ -12,24 +12,47 @@ that of native clients and web applications.
 
 GroovyFX is a library that makes working with JavaFX much simpler and more
 natural. GroovyFX is focused on exploiting the power of the
-http://groovy.codehaus.org[Groovy] language to make JavaFX development easier
+http://groovy.apache.org[Groovy] language to make JavaFX development easier
 and more concise than what is possible in Java. GroovyFX also leverages Groovy's
 powerful DSL features and AST transformations to eliminate boilerplate, making
 GroovyFX code easier to write and, just as importantly, easier to read.
 
+This version of GroovyFX (v1.2.0) targets *Java 25*, *Groovy 5.0.4*, *JavaFX 25.0.1*,
+and *Gradle 9.1*. It has been fully modernized with correct JavaFX semantics, no
+deprecated internals, and no illegal reflective access.
+
 GroovyFX provides the SceneGraphBuilder object, which offers support for:
 
 * All of the JavaFX core controls (up to JavaFX 25)
-* Modern UI components like Cards, Badges, and ToggleSwitches
-* Responsive layout containers
-* Built-in Icon system
+* Modern UI components — Card, Badge, Icon, ToggleSwitch, Ribbon, Carousel
+* Input components — NumberField, MaskedField
+* Data display — DataGrid (sortable / filterable / paginated)
+* Navigation — Breadcrumb
+* Tag entry — TagInput (ChipInput)
+* Tree with checkboxes — CheckTreeView
+* Command toolbars — CommandBar
+* SplitButton with popup menu
+* Responsive layout containers (ResponsivePane, FormLayout)
+* Built-in Icon system (SVG + font icon support)
+* Palette views (TREE_VIEW and TITLED_PANE strategies)
 * Shapes, colors, and gradients
-* Video and audio (including H.264 support)
+* Video and audio (including H.264 support where platform supports)
 * Bar charts, line charts, pie charts, and the rest of core JavaFX charts
 * Full property and binding support
 * The modern JavaFX Subscription API
-* The @FXBindable annotation, which eliminates the boilerplate required to
+* Reactive State Management via the `Store` class (reducers, dispatch, select)
+* The `@FXBindable` annotation, which eliminates the boilerplate required to
   define JavaFX properties
+* Blueprint system for zero-parse-cost UI template instantiation
+* SPI extension mechanism for external component libraries
+* Stepper / Wizard multi-step component
+* CurrencyField — ISO 4217 currency-formatted input
+* ProgressRing — declarative indeterminate/determinate ring spinner
+* KeyboardShortcutRegistry — scene-level global shortcut binding
+* DragDropExtension — fluent `draggable()` / `dropTarget()` Node extension methods
+* Pagination support in DataGrid (sortable, paginated, pageSize properties)
+* TagInput autocomplete suggestions + maxTags + allowDuplicates
+* Notification / NotificationService / PopupModuleService DSL-wired
 
 All of these are made easy to use through the power of the language and the
 extensive use of Domain Specific Languages (DSLs).  This documentation will take
@@ -48,6 +71,7 @@ The GroovyFX team is made up of the following core committers.
 
 === Other Contributions
 We would also like to thank and recognize the following people who have
-contribtued pull requests to GroovyFX.
+contributed pull requests to GroovyFX.
 
 * Tobias Schulte, nested tableColumn support
+* Will Woodman, Java 25 / Groovy 5 modernization, component pack, Blueprint, SPI

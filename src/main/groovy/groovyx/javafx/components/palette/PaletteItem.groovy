@@ -10,4 +10,5 @@ class PaletteItem {
     String label       // UI text
     String icon        // optional iconName
     boolean enabled = true
+    String tooltip
 }

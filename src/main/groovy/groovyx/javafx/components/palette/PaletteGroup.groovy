@@ -6,6 +6,8 @@ package groovyx.javafx.components.palette
  */
 
 class PaletteGroup {
+    boolean collapsible = true
+    boolean expanded = true
     String label
     List<PaletteItem> items = []
 }
