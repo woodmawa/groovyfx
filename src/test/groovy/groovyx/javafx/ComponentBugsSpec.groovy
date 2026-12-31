@@ -96,7 +96,7 @@ class ComponentBugsSpec extends Specification {
                     checkBox('I accept', id: 'terms')
                 }
             }
-            def error = form.children.find { it instanceof Label && it.styleClass.contains('form-error') }
+            def error = form.fields[0].errorLabel
             def before = error.text
             sg.terms.selected = true
             [before, error.text]

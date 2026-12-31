@@ -189,6 +189,24 @@ contributor(CLOSURE_CTX) {
         nodeMethod('pagination', 'javafx.scene.control.Pagination')
         nodeMethod('accordion', 'javafx.scene.control.Accordion')
         nodeMethod('titledPane', 'javafx.scene.control.TitledPane')
+        nodeMethod('treeTableView', 'javafx.scene.control.TreeTableView')
+        nodeMethod('treeTableColumn', 'javafx.scene.control.TreeTableColumn')
+
+        // -------------------------
+        // Components (GroovyFX custom)
+        // -------------------------
+        nodeMethod('formLayout', 'groovyx.javafx.components.FormLayout')
+        nodeMethod('field', 'groovyx.javafx.components.FormField')
+        nodeMethod('numberField', 'groovyx.javafx.components.NumberField')
+        nodeMethod('timePicker', 'groovyx.javafx.components.TimePicker')
+        nodeMethod('dateTimePicker', 'groovyx.javafx.components.DateTimePicker')
+        nodeMethod('colorPanel', 'groovyx.javafx.components.ColorPanel')
+        nodeMethod('colorField', 'groovyx.javafx.components.ColorField')
+        nodeMethod('propertySheet', 'groovyx.javafx.components.PropertySheet')
+        nodeMethod('propertyItem', 'groovyx.javafx.components.PropertyItem')
+        nodeMethod('popover', 'groovyx.javafx.components.Popover')
+        nodeMethod('dialog', 'groovyx.javafx.components.FormDialog')
+        nodeMethod('fxaction', 'groovyx.javafx.appsupport.Action')
 
         // -------------------------
         // Text / font

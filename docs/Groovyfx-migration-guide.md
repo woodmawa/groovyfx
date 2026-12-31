@@ -84,6 +84,22 @@ Rationale:
 
 ---
 
+## Changes since 1.3.0
+
+- `scene { }` adds the library's default stylesheet, ahead of your own. Use
+  `scene(defaultStylesheet: false)` to keep a scene as it was.
+- The ribbon's File menu no longer comes with sample items (Open, Save As, Print, Exit) that did
+  nothing. Fill it with `backstage('File') { menuItem(...) }`.
+- `components.action.Action` is deprecated and is now an `appsupport.Action`. Its `enabled` and
+  `selected` are plain values: write `action.enabled = false` for `action.enabled.set(false)`, and use
+  `enabledProperty()` to bind.
+- A field and its error message in a `formLayout` now share one box in the grid's second column, so
+  code that looked for the control among the form's direct children should use `form.fields`.
+- `alert`, `confirm` and `prompt` are now methods of the builder. If a script has a method or an `id`
+  with one of those names, give it another.
+
+---
+
 ## Deprecated or removed behavior
 
 - No reliance on internal JavaFX APIs

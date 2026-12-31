@@ -185,6 +185,21 @@ See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 
 ## Roadmap
 
+### Done since v1.3.0 (not yet released)
+- Default stylesheet for the components, light and dark, built on `-gfx-*` colours an application can override
+- One Action type shared by buttons, menus, the ribbon and the keyboard shortcut registry
+- `UndoManager` — undo and redo history, with ready-made Undo and Redo actions
+- `dialog`, `alert`, `confirm` and `prompt`
+- `treeTableView` and `treeTableColumn`, with editable columns
+- `popover`
+- `formLayout` checks the whole form: `validate()`, `valid`, `errors`, `values`, `reset()`; and it is now responsive
+- `timePicker` and `dateTimePicker`
+- `colorPanel` and `colorField`
+- `propertySheet`
+- Fixes to `checkTreeView`, `dataGrid`, `numberField`, `currencyField` and check boxes in forms
+- `runDemo` Gradle task: `./gradlew runDemo -Pdemo=PickersDemo`
+- CI set up for Linux, Windows and macOS
+
 ### Completed (v1.3.0)
 - Java 27, JavaFX 27, Groovy 6, Spock 2.5 and Gradle 9.9 baseline
 - Full test suite passing, and every demo starts on the new versions
@@ -194,7 +209,7 @@ See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 
 ### Completed (v1.2.0)
 - Stepper / Wizard — `stepper` and `step`
-- Keyboard shortcut registry — standalone, not yet joined to ActionRegistry
+- Keyboard shortcut registry
 - CurrencyField and ProgressRing
 - DataGrid sorting and pagination, TagInput limits and autocomplete
 - Drag-and-drop helper methods on `Node`
@@ -230,14 +245,10 @@ See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 - Full Documentation refresh (Asciidoc)
 
 ### Planned (not yet scheduled)
-- Default stylesheet, then a design token / CSS custom property system
-- One Action type shared by buttons, menus and the keyboard shortcut registry
+- Design tokens beyond colour (spacing, type sizes) in the default stylesheet
 - Remove the groovy-swing dependency
 - Virtual/lazy rendering (VirtualFlow DSL wrapper)
-- TimePicker, and an enhanced DatePicker wrapper (`datePicker` is the plain JavaFX control)
-- Enhanced ColorPicker wrapper (`colorPicker` is the plain JavaFX control)
 - FileUpload drop-zone
-- CI on more than Java 27 on Linux
 - Community component library integrations
 
 ---

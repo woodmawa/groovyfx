@@ -18,6 +18,10 @@
 package groovyx.javafx.builder
 
 import groovy.util.Factory
+import groovyx.javafx.components.ColorField
+import groovyx.javafx.components.ColorPanel
+import groovyx.javafx.components.DateTimePicker
+import groovyx.javafx.components.TimePicker
 import groovyx.javafx.event.GroovyEventHandler
 import groovyx.javafx.factory.*
 import javafx.scene.control.*
@@ -167,5 +171,17 @@ trait ControlRegistrations {
         registerFactory("notification",             new NotificationFactory())
         registerFactory("notificationService",      new NotificationServiceFactory())
         registerFactory("popupModuleService",       new PopupModuleServiceFactory())
+
+        // v1.4 components
+        registerFactory("dialog",                   new DialogFactory())
+        registerFactory("popover",                  new PopoverFactory())
+        registerFactory("treeTableView",            new TreeTableFactory(TreeTableView))
+        registerFactory("treeTableColumn",          new TreeTableFactory(TreeTableColumn))
+        registerFactory("timePicker",               new TimePickerFactory(TimePicker))
+        registerFactory("dateTimePicker",           new TimePickerFactory(DateTimePicker))
+        registerFactory("colorPanel",               new ColorPanelFactory(ColorPanel))
+        registerFactory("colorField",               new ColorPanelFactory(ColorField))
+        registerFactory("propertySheet",            new PropertySheetFactory())
+        registerFactory("propertyItem",             new PropertySheetFactory.Item())
     }
 }

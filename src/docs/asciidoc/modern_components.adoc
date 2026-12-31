@@ -209,6 +209,134 @@ progressRing(ringStyle: "spinner")    // spinner
 progressRing(radius: 40, progress: 0.6)
 ----
 
+=== Default look: light and dark
+
+`scene { }` loads the library's stylesheet ahead of your own, so your rules win. The colours are
+looked-up colours whose names start with `-gfx-`, such as `-gfx-accent` and `-gfx-danger`; set them on
+`.root` in your own stylesheet to change them everywhere.
+
+[source,groovy]
+----
+scene(theme: 'dark') { ... }                 // start dark
+Theme.setDark(myScene, true)                 // switch later
+scene(defaultStylesheet: false) { ... }      // do without
+----
+
+=== Actions and undo
+
+One action can drive a button, a menu item, a ribbon entry and a keyboard shortcut. Its text, icon,
+enabled state and tick are kept in step everywhere.
+
+[source,groovy]
+----
+def history = new UndoManager()
+actions {
+    fxaction(id: 'recolour', name: 'Recolour', icon: 'edit', accelerator: 'Shortcut+R',
+             onAction: { history.change('Recolour', shape.fillProperty(), Color.RED) })
+}
+iconButton(recolour)
+menuItem(history.undoAction)
+menuItem(history.redoAction)
+----
+
+`history.group('Align') { ... }` makes one step of several changes. `history.modified` tells whether
+anything changed since `history.markSaved()`.
+
+=== Dialogs
+
+[source,groovy]
+----
+alert('The model has been saved.')
+if (confirm('This cannot be undone.', header: 'Delete Order?', buttons: ['Delete', 'Cancel'])) { ... }
+def name = prompt('New name', value: 'Order')
+
+def edited = dialog(title: 'Edit class', buttons: ['Save', 'Cancel'], result: { form.values }) {
+    formLayout(id: 'form', validateOn: 'submit') {
+        field(label: 'Name', required: true) { textField() }
+    }
+}.open()
+----
+
+All of them wait for the answer. A dialog stays open while a form inside it has errors, and answers
+null when it is cancelled.
+
+=== Popover
+
+A panel beside a control. Escape or a click elsewhere closes it. `position` is `bottom`, `top`, `left` or `right`.
+
+[source,groovy]
+----
+button('Filter') {
+    popover(title: 'Filter by', position: 'bottom') { checkBox('Open only') }
+}
+----
+
+=== Forms
+
+[source,groovy]
+----
+formLayout(id: 'form', validateOn: 'submit', responsive: true,
+           validate: { it.values.From > it.values.To ? 'From is after To' : null }) {
+    field(label: 'From', required: true) { datePicker() }
+    field(label: 'To', required: 'When does it end?') { datePicker() }
+    field(label: 'Email', name: 'email', validate: { it?.contains('@') ? null : 'Not an email address' }) { textField() }
+}
+button('Save', onAction: { if (form.validate()) save(form.values) })
+----
+
+`form.valid` and `form.errors` always tell the present state. With `validateOn: 'submit'` the messages
+wait for `form.validate()`; the default, `'change'`, shows them all the time. `form.reset()` puts back the
+first values. A responsive form moves its labels above the fields below `breakpoint` (400).
+
+=== Tree table
+
+[source,groovy]
+----
+treeTableView(showRoot: false) {
+    treeTableColumn('Name', property: 'name', editable: true)
+    treeTableColumn('Shown', property: 'visible', type: Boolean, editable: true)
+    treeTableColumn('Size', property: { it.size }, converter: { "$it KB" })
+    treeItem(value: folder, expanded: true) { treeItem(value: file) }
+    onSelect { table, item -> println item?.value }
+}
+----
+
+A tree item's value may be a bean, an object with JavaFX properties, or a map. Edits go back to it.
+
+=== Time, date and time
+
+[source,groovy]
+----
+timePicker(value: '09:30', min: '08:00', max: '18:00', minuteStep: 15)
+timePicker(value: '17:30', locale: Locale.US)          // 5:30 PM
+dateTimePicker(value: LocalDateTime.now(), min: '2027-01-01T09:00')
+----
+
+9:30, 930, 9 and 9:30 pm can all be typed. A time that can't be read or is out of range sets `:invalid`.
+
+=== Colour
+
+`colorPanel` picks by eye, by hex or RGB number, from a palette, or from colours used lately.
+`colorField` is a button that opens one.
+
+[source,groovy]
+----
+colorField(value: 'steelblue', palette: ['#1f77b4', '#ff7f0e', 'white'], showOpacity: false)
+----
+
+=== Property sheet
+
+Edits an object's properties, each with an editor that suits it. With no items it lists what it can edit.
+
+[source,groovy]
+----
+propertySheet(id: 'sheet', target: shape, undoManager: history) {
+    propertyItem('Width', property: 'width', category: 'Size', validate: { it > 0 ? null : 'Too small' })
+    propertyItem('Fill', property: 'fill', category: 'Look', description: 'Colour inside the line')
+}
+sheet.target = anotherShape
+----
+
 === Modern JavaFX Components
 GroovyFX provides native support for several standard JavaFX components:
 
@@ -229,7 +357,8 @@ See the link:component_authoring_guide.adoc[Component Authoring Guide] for detai
 
 == Example Applications
 
-To see these components in action, explore and run the example applications in `src/demo/groovy/demo/components/`:
+To see these components in action, explore and run the example applications in `src/demo/groovy/demo/components/`,
+for example `./gradlew runDemo -Pdemo=PickersDemo`. `DialogDemo` and `TreeTableViewDemo` are one folder up.
 
 [options="header"]
 |===
@@ -243,7 +372,12 @@ To see these components in action, explore and run the example applications in `
 | `TagInputDemo.groovy`     | `tagInput`      | Multi-tag chip field
 | `RibbonDemo.groovy`       | `ribbon`        | Office-style tabbed toolbar
 | `CarouselDemo.groovy`     | `carousel`      | Animated slide carousel
-| `FormLayoutDemo.groovy`   | `formLayout`    | Label-aligned form grid
+| `FormLayoutDemo.groovy`   | `formLayout`    | Form with validation, reset and a narrow layout
+| `PickersDemo.groovy`      | `timePicker`, `dateTimePicker`, `colorPanel`, `colorField` | Time and colour
+| `PropertySheetDemo.groovy`| `propertySheet` | Edits the selected shape, with undo
+| `PopoverDemo.groovy`      | `popover`       | Panels beside a control
+| `UndoDemo.groovy`         | `fxaction`, `UndoManager` | One set of actions for menu, toolbar and keyboard
+| `ThemeDemo.groovy`        | `scene(theme:)` | The default look in light and dark
 | `ToggleSwitchDemo.groovy`            | `toggleSwitch`            | Animated on/off switch
 | `StepperDemo.groovy`                 | `stepper`                 | Multi-step wizard
 | `CurrencyFieldDemo.groovy`           | `currencyField`           | ISO 4217 currency input

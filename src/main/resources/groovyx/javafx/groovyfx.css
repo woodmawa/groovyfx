@@ -50,6 +50,7 @@
     -fx-text-fill: -gfx-danger;
     -fx-font-size: 0.85em;
 }
+.text-input:error, .combo-box-base:error { -fx-border-color: -gfx-danger; -fx-border-radius: 3; }
 
 .toggle-switch-track { -fx-fill: -gfx-text-muted; }
 .toggle-switch-thumb { -fx-fill: white; }
@@ -119,15 +120,13 @@
 .groovyfx-popover-title { -fx-font-weight: bold; -fx-padding: 0 0 8 0; }
 
 /* ---- Time and colour pickers ---- */
-.groovyfx-picker-button {
-    -fx-background-color: transparent;
-    -fx-padding: 3 6 3 6;
+.groovyfx-colour-spectrum .track {
+    -fx-background-color: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red);
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
 }
-.groovyfx-picker-button .icon-shape { -fx-fill: -gfx-text-muted; }
-.groovyfx-picker-button:hover .icon-shape { -fx-fill: -gfx-accent; }
-.groovyfx-time-list { -fx-pref-width: 74; -fx-pref-height: 190; }
-.groovyfx-time-list .list-cell { -fx-alignment: center; }
-
+.groovyfx-colour-square { -fx-border-color: -gfx-border; }
+.groovyfx-colour-square:focused { -fx-border-color: -gfx-accent; }
 .groovyfx-colour-swatch {
     -fx-background-radius: 3;
     -fx-border-color: -gfx-border;

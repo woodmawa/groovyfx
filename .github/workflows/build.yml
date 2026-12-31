@@ -14,13 +14,15 @@ concurrency:
 
 jobs:
   test:
-    name: Test (Java ${{ matrix.java }})
-    runs-on: ubuntu-latest
+    name: Test (${{ matrix.os }}, Java ${{ matrix.java }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
 
     strategy:
       fail-fast: false
       matrix:
-        java: ["27"]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        java: ["27"]   # the library is compiled for 27, so nothing older can run it
 
     steps:
       - name: Checkout
@@ -33,6 +35,7 @@ jobs:
           java-version: ${{ matrix.java }}
 
       - name: Make Gradle wrapper executable
+        if: runner.os != 'Windows'
         run: chmod +x ./gradlew
 
       - name: Cache Gradle
@@ -46,14 +49,20 @@ jobs:
             ${{ runner.os }}-gradle-${{ matrix.java }}-
             ${{ runner.os }}-gradle-
 
-      - name: Run tests
+      - name: Run tests (Linux, on a virtual display)
+        if: runner.os == 'Linux'
         run: xvfb-run -a ./gradlew test --no-daemon --stacktrace
+
+      - name: Run tests
+        if: runner.os != 'Linux'
+        shell: bash
+        run: ./gradlew test --no-daemon --stacktrace
 
       - name: Upload test reports (on failure)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports-java-${{ matrix.java }}
+          name: test-reports-${{ matrix.os }}-java-${{ matrix.java }}
           path: |
             **/build/reports/tests/
             **/build/test-results/

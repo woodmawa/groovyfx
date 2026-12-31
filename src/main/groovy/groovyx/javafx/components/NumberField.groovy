@@ -81,7 +81,9 @@ class NumberField extends TextField {
     private String plainText(double v) {
         if (Double.isNaN(v) || Double.isInfinite(v)) return String.valueOf(v)
         BigDecimal number = BigDecimal.valueOf(v)
-        (fits(number) ? number : number.setScale(getDecimalPlaces(), RoundingMode.HALF_UP)).toPlainString()
+        int places = getDecimalPlaces()
+        if (places < 0) return number.stripTrailingZeros().toPlainString()
+        (number.scale() <= places ? number : number.setScale(places, RoundingMode.HALF_UP)).toPlainString()
     }
 
     double getValue() { value.get() }

@@ -21,6 +21,7 @@ import groovy.lang.DelegatesTo
 import groovy.transform.CompileStatic
 import groovy.util.logging.Slf4j
 import groovyx.javafx.animation.TargetHolder
+import groovyx.javafx.appsupport.Dialogs
 import groovyx.javafx.builder.*
 import groovyx.javafx.canvas.*
 import groovyx.javafx.components.IconButton
@@ -142,6 +143,15 @@ class SceneGraphBuilder extends FactoryBuilderSupport
 
     /** Used by AddonSupport trait to guard against premature loading. */
     boolean isInitialized() { initialized }
+
+    /** Show a message and wait. See {@link Dialogs#alert}. */
+    void alert(Map options = [:], Object message) { Dialogs.alert(options, message) }
+
+    /** Ask a yes or no question. See {@link Dialogs#confirm}. */
+    boolean confirm(Map options = [:], Object message) { Dialogs.confirm(options, message) }
+
+    /** Ask for a line of text; null when cancelled. See {@link Dialogs#prompt}. */
+    String prompt(Map options = [:], Object message) { Dialogs.prompt(options, message) }
 
     SceneGraphBuilder defer(Closure c) {
         Platform.runLater { c.call() }
