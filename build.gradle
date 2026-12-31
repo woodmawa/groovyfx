@@ -19,10 +19,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /*
- * GroovyFX - Gradle 9.1 build.gradle (Groovy DSL)
- * - Java toolchain 25
- * - Groovy 5 (BOM aligned)
- * - JavaFX 25 via org.openjfx.javafxplugin (also applied to demoImplementation)
+ * GroovyFX - Gradle 9.9 build.gradle (Groovy DSL)
+ * - Java toolchain 27
+ * - Groovy 6 (BOM aligned)
+ * - JavaFX 27 via org.openjfx.javafxplugin (also applied to demoImplementation)
  * - ast + demo sourceSets
  * - Asciidoctor docs + Jacoco
  * - Publishing + signing + nexus publish plugin
@@ -64,15 +64,15 @@ base {
  * Versions from gradle.properties (your keys)
  */
 ext {
-    groovyVersion = providers.gradleProperty('groovyfx_groovyVersion').orElse('5.0.0').get()
-    javafxVersion = providers.gradleProperty('groovyfx_javafxVersion').orElse('25.0.0').get()
-    spockVersion  = providers.gradleProperty('groovyfx_spockVersion').orElse('2.4-M7-groovy-5.0').get()
+    groovyVersion = providers.gradleProperty('groovyfx_groovyVersion').orElse('6.0.2').get()
+    javafxVersion = providers.gradleProperty('groovyfx_javafxVersion').orElse('27.0.1.1').get()
+    spockVersion  = providers.gradleProperty('groovyfx_spockVersion').orElse('2.5-groovy-6.0').get()
     jansiVersion  = providers.gradleProperty('groovyfx_jansiVersion').orElse('2.4.1').get()
 }
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of(27)
     }
     withSourcesJar()
     withJavadocJar()
@@ -218,7 +218,9 @@ tasks.register('compileModuleInfo', JavaCompile) {
     def mp = sourceSets.main.compileClasspath
     classpath = files()
 
-    options.release = 25
+    // Not a source-set task, so it does not pick up the java toolchain on its own
+    javaCompiler = javaToolchains.compilerFor(java.toolchain)
+    options.release = 27
     options.compilerArgs += [
             '--module-path', mp.asPath,
             '--patch-module', "org.groovyfx=${sourceSets.main.output.classesDirs.asPath}"
@@ -368,7 +370,7 @@ tasks.named("build").configure {
  * JaCoCo
  */
 jacoco {
-    toolVersion = '0.8.14'
+    toolVersion = '0.8.16'
 }
 
 /**
@@ -382,7 +384,7 @@ publishing {
             pom {
                 name.set(providers.gradleProperty('pomName').orElse('GroovyFX'))
                 description.set(providers.gradleProperty('pomDescription')
-                        .orElse('GroovyFX next-generation builder for JavaFX 25 + Groovy 5'))
+                        .orElse('GroovyFX next-generation builder for JavaFX 27 + Groovy 6'))
                 url.set(providers.gradleProperty('pomUrl').orElse('https://github.com/woodmawa/groovyfx'))
 
                 licenses {
