@@ -18,10 +18,12 @@ Comprehensive documentation is available in the `src/docs/asciidoc` directory an
 - [Advanced Features](src/docs/asciidoc/advanced_features.adoc)
 - [Component Authoring (SPI)](src/docs/asciidoc/component_authoring_guide.adoc)
 - [Overall Architecture](src/docs/asciidoc/overall_architecture_approach.adoc)
+- [Quickstart](docs/Groovyfx-quickstart.md)
+- [Migration guide](docs/Groovyfx-migration-guide.md)
 
 ## Status
 
-**Current version:** `1.2.0`
+**Current version:** `1.3.0`
 **Latest tested stack:**
 - Java 27
 - Groovy 6.0.2
@@ -44,9 +46,9 @@ GroovyFX aims to:
 ## Quick example
 
 ```groovy
-import groovyx.javafx.SceneGraphBuilder
+import groovyx.javafx.GroovyFX
 
-new SceneGraphBuilder().build {
+GroovyFX.start {
     stage(title: 'GroovyFX', width: 400, height: 300, visible: true) {
         scene {
             vbox(spacing: 10, padding: 20) {
@@ -170,20 +172,32 @@ store.subscribe { state -> println "State changed: $state" }
 ### groovy-swing dependency
 
 GroovyFX currently depends on `org.apache.groovy:groovy-swing` because
-`SceneGraphBuilder extends FactoryBuilderSupport`, which is declared in the
-`groovy-swing` module. No actual Swing code is used.
+`SceneGraphBuilder extends FactoryBuilderSupport`, which was believed to be in the
+`groovy-swing` module. In Groovy 6 that class is in the core `groovy` jar, and no
+`groovy.swing` class is imported.
 
-**Root cause:** `FactoryBuilderSupport` provides the builder DSL mechanism
-(factory registration, attribute delegation, node lifecycle hooks).
-
-**Plan:** Migrate `SceneGraphBuilder` to a custom `GroovyFXBuilderSupport` base
-class in v1.2, removing the groovy-swing dependency entirely.
+**Plan:** Drop the dependency and confirm that the build and tests still pass. This has
+not been tried yet.
 
 See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 
 ---
 
 ## Roadmap
+
+### Completed (v1.3.0)
+- Java 27, JavaFX 27, Groovy 6, Spock 2.5 and Gradle 9.9 baseline
+- Full test suite passing, and every demo starts on the new versions
+- `HTMLEditor` no longer crashes on JDK 27, which dropped the `jdk.jsobject` module
+- Fixes to canvas operations, `scene(root: ...)`, `node(...)`, `cellFactory` / `onSelect`,
+  `paletteView` render strategies and `currencyField`
+
+### Completed (v1.2.0)
+- Stepper / Wizard — `stepper` and `step`
+- Keyboard shortcut registry — standalone, not yet joined to ActionRegistry
+- CurrencyField and ProgressRing
+- DataGrid sorting and pagination, TagInput limits and autocomplete
+- Drag-and-drop helper methods on `Node`
 
 ### Completed (v1.1.0)
 - JavaFX 25 migration
@@ -215,16 +229,15 @@ See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 - PaletteView consolidation — single canonical class with TREE_VIEW / TITLED_PANE strategies
 - Full Documentation refresh (Asciidoc)
 
-### Planned (v1.2)
-- Remove groovy-swing dependency (migrate off FactoryBuilderSupport)
+### Planned (not yet scheduled)
+- Default stylesheet, then a design token / CSS custom property system
+- One Action type shared by buttons, menus and the keyboard shortcut registry
+- Remove the groovy-swing dependency
 - Virtual/lazy rendering (VirtualFlow DSL wrapper)
-- Design token / CSS custom property system
-- Stepper / Wizard component
-- DatePicker / TimePicker enhanced wrappers
-- ColorPicker enhanced wrapper
+- TimePicker, and an enhanced DatePicker wrapper (`datePicker` is the plain JavaFX control)
+- Enhanced ColorPicker wrapper (`colorPicker` is the plain JavaFX control)
 - FileUpload drop-zone
-- Keyboard shortcut registry (extends ActionRegistry)
-- Continuous CI matrix expansion
+- CI on more than Java 27 on Linux
 - Community component library integrations
 
 ---

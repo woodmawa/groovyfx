@@ -20,6 +20,11 @@ for users upgrading to the modern GroovyFX (JavaFX 27 / Groovy 6).
 Groovy 6 treats `val` as a keyword in declarations: a local variable called `val` that is
 reassigned no longer compiles, so rename it.
 
+JDK 27 no longer contains the `jdk.jsobject` module. If you use `WebView` or `HTMLEditor`, add
+the JavaFX copy of it as shown in
+[Getting Started](../src/docs/asciidoc/getting_started.adoc). Without it, the application fails to
+start on the module path, and `HTMLEditor` crashes the JVM on the classpath.
+
 ---
 
 ## JavaFX initialization changes

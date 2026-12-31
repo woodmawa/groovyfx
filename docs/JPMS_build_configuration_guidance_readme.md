@@ -85,6 +85,9 @@ tasks.register('compileModuleInfo', JavaCompile) {
 
     classpath = files()
 
+    // Not a source-set task, so it does not pick up the java toolchain on its own
+    javaCompiler = javaToolchains.compilerFor(java.toolchain)
+    options.release = 27
     options.compilerArgs += [
         '--module-path', sourceSets.main.compileClasspath.asPath,
         '--patch-module',
@@ -124,7 +127,6 @@ provides org.codehaus.groovy.transform.ASTTransformation
 
 ```java
 module org.groovyfx {
-    requires java.base;
     requires org.apache.groovy;
 
     requires transitive javafx.base;
@@ -137,12 +139,17 @@ module org.groovyfx {
 
     exports groovyx.javafx;
     exports groovyx.javafx.beans;
+    exports groovyx.javafx.builder;
+    exports groovyx.javafx.components;
+    exports groovyx.javafx.components.action;
+    exports groovyx.javafx.spi;
+    exports groovyx.javafx.appsupport;
 
-    opens groovyx.javafx
-        to javafx.fxml, javafx.graphics, org.apache.groovy;
-
-    opens groovyx.javafx.beans
-        to org.apache.groovy;
+    opens groovyx.javafx to javafx.graphics, javafx.fxml, org.apache.groovy;
+    opens groovyx.javafx.beans to org.apache.groovy;
+    opens groovyx.javafx.builder to org.apache.groovy;
+    opens groovyx.javafx.components to javafx.graphics, javafx.fxml, org.apache.groovy;
+    opens groovyx.javafx.appsupport to org.apache.groovy;
 
     provides org.codehaus.groovy.transform.ASTTransformation
         with groovyx.javafx.beans.FXBindableASTTransformation;

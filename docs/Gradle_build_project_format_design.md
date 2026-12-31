@@ -45,7 +45,7 @@ Removing any of these should be done with care.
 ```groovy
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of(27)
     }
 }
 ```
@@ -60,13 +60,8 @@ java {
 
 ## 3. Repositories
 
-```groovy
-repositories {
-    mavenCentral()
-}
-```
-
-Simple by design. JPMS resolution relies on predictable artifacts.
+Repositories are declared once, in `settings.gradle` (`mavenCentral()`, then `mavenLocal()`).
+`build.gradle` has no `repositories` block. JPMS resolution relies on predictable artifacts.
 
 ---
 
@@ -75,7 +70,8 @@ Simple by design. JPMS resolution relies on predictable artifacts.
 ### Groovy
 
 ```groovy
-api "org.apache.groovy:groovy:${groovyVersion}"
+api platform("org.apache.groovy:groovy-bom:$groovyVersion")
+api "org.apache.groovy:groovy"
 ```
 
 - Declared as `api` so consumers see Groovy types
@@ -102,11 +98,15 @@ javafx {
 
 These must match `requires transitive javafx.*` in `module-info.java`.
 
+The build also adds the platform-specific `org.openjfx:jdk-jsobject` jar, because JDK 27 no longer
+contains that module and `javafx.web` needs it.
+
 ---
 
 ## 5. Source sets
 
-This project relies on **Gradle defaults** for Java and Groovy:
+The library relies on **Gradle defaults** for Java and Groovy (the demos have their own `demo`
+source set under `src/demo`):
 
 ```groovy
 src/main/java
@@ -155,6 +155,8 @@ tasks.register('compileModuleInfo', JavaCompile) {
 
     classpath = files()
 
+    javaCompiler = javaToolchains.compilerFor(java.toolchain)
+    options.release = 27
     options.compilerArgs += [
         '--module-path', sourceSets.main.compileClasspath.asPath,
         '--patch-module',

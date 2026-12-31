@@ -77,7 +77,7 @@ plugins {
 ```groovy
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of(27)
     }
 }
 ```
@@ -107,6 +107,15 @@ javafx {
 ```
 
 These **must** match `requires transitive javafx.*` in `module-info.java`.
+
+JDK 27 no longer contains `jdk.jsobject`, which `javafx.web` needs, and the JavaFX plugin only
+fetches an empty jar for it. The build adds the platform-specific one:
+
+```groovy
+dependencies {
+    implementation "org.openjfx:jdk-jsobject:$javafxVersion:${javafx.platform.classifier}"
+}
+```
 
 ---
 
@@ -141,6 +150,8 @@ tasks.register('compileModuleInfo', JavaCompile) {
 
     classpath = files()
 
+    javaCompiler = javaToolchains.compilerFor(java.toolchain)
+    options.release = 27
     options.compilerArgs += [
         '--module-path', sourceSets.main.compileClasspath.asPath,
         '--patch-module',

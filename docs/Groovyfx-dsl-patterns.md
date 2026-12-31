@@ -1,7 +1,7 @@
 # GroovyFX DSL Patterns
 
 This document describes the **supported and recommended DSL patterns**
-for GroovyFX 1.0.0 and later, based on validation against JavaFX 25.
+for GroovyFX 1.0.0 and later, validated against JavaFX 27.
 
 These rules are enforced and documented via contract tests.
 

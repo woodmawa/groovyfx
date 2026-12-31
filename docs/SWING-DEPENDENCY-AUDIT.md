@@ -2,7 +2,14 @@
 
 **Date audited:** 2026-03-09  
 **Version:** 1.1.0  
-**Status:** TRACKED — not removed in v1.1, targeted for v1.2
+**Status:** TRACKED — still present in v1.3.0
+
+> **Correction, 2026-12-31 (v1.3.0, Groovy 6.0.2):** the audit below is wrong about where
+> `FactoryBuilderSupport` lives. It is `groovy.util.FactoryBuilderSupport` in the core `groovy`
+> jar, and the `groovy-swing` jar does not contain it. The custom base class described under
+> "Path to removal" is therefore probably unnecessary: try dropping `groovy-swing` from
+> `build.gradle` and running the full build. That has not been tried yet.
+> The rest of this document is the original audit.
 
 ## Summary
 

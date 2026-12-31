@@ -91,7 +91,7 @@ toolBar {
 === CommandBar
 
 `commandBar` is a lightweight action toolbar (extends `ToolBar`) with DSL-friendly methods for adding buttons,
-separators, spacers, and toggle buttons.  Items that don't fit can overflow into a menu (planned for v1.2).
+separators, spacers, and toggle buttons.  Items that don't fit go into the standard `ToolBar` overflow menu.
 
 [source,groovy]
 ----

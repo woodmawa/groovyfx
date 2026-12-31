@@ -168,7 +168,7 @@ If a demo component proves useful:
 
 1. Move it to `src/main/.../components`
 2. Add a factory under `groovyx.javafx.factory`
-3. Register it in `SceneGraphBuilder.registerComponentWidgets()`
+3. Register it in `registerComponentWidgets()` in `builder/ControlRegistrations.groovy`
 4. Add GDSL support
 
 ---

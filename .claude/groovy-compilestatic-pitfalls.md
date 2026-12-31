@@ -170,7 +170,7 @@ Every new package that contains:
 - Classes whose properties/methods are accessed via Groovy reflection/DSL → needs `opens groovyx.javafx.yourpackage to org.apache.groovy`
 - Classes used by JavaFX reflection (FXML, CSS, skin) → needs `opens groovyx.javafx.yourpackage to javafx.graphics, javafx.fxml`
 
-### Current exports (as of v1.1 fix)
+### Current exports (as of v1.3.0)
 ```java
 exports groovyx.javafx;
 exports groovyx.javafx.beans;
@@ -178,11 +178,13 @@ exports groovyx.javafx.builder;
 exports groovyx.javafx.components;
 exports groovyx.javafx.components.action;
 exports groovyx.javafx.spi;
+exports groovyx.javafx.appsupport;
 
 opens groovyx.javafx            to javafx.graphics, javafx.fxml, org.apache.groovy;
 opens groovyx.javafx.beans      to org.apache.groovy;
 opens groovyx.javafx.builder    to org.apache.groovy;
 opens groovyx.javafx.components to javafx.graphics, javafx.fxml, org.apache.groovy;
+opens groovyx.javafx.appsupport to org.apache.groovy;
 ```
 
 ### Missing opens = runtime failure, not compile failure
