@@ -17,13 +17,13 @@ and more concise than what is possible in Java. GroovyFX also leverages Groovy's
 powerful DSL features and AST transformations to eliminate boilerplate, making
 GroovyFX code easier to write and, just as importantly, easier to read.
 
-This version of GroovyFX (v1.2.0) targets *Java 25*, *Groovy 5.0.4*, *JavaFX 25.0.1*,
-and *Gradle 9.1*. It has been fully modernized with correct JavaFX semantics, no
+This version of GroovyFX (v1.2.0) targets *Java 27*, *Groovy 6.0.2*, *JavaFX 27.0.1.1*,
+and *Gradle 9.9.4*. It has been fully modernized with correct JavaFX semantics, no
 deprecated internals, and no illegal reflective access.
 
 GroovyFX provides the SceneGraphBuilder object, which offers support for:
 
-* All of the JavaFX core controls (up to JavaFX 25)
+* All of the JavaFX core controls (up to JavaFX 27)
 * Modern UI components — Card, Badge, Icon, ToggleSwitch, Ribbon, Carousel
 * Input components — NumberField, MaskedField
 * Data display — DataGrid (sortable / filterable / paginated)

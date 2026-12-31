@@ -6,7 +6,7 @@
 
 == Introduction
 
-This document provides an overview of the GroovyFX architecture, explaining how the library bridges the gap between the Groovy language and the JavaFX toolkit. It highlights the core patterns used to build the declarative DSL and summarizes the modernization efforts undertaken to support Java 25 and JavaFX 25.
+This document provides an overview of the GroovyFX architecture, explaining how the library bridges the gap between the Groovy language and the JavaFX toolkit. It highlights the core patterns used to build the declarative DSL and summarizes the modernization efforts undertaken to support Java 27 and JavaFX 27.
 
 == Core Architectural Pattern: The Factory Builder
 
@@ -52,21 +52,21 @@ The codebase is organized into several functional packages:
 *   **`groovyx.javafx.spi`**: The *Service Provider Interface*. Allows external developers to create "Addons" that register new components into the builder automatically.
 *   **`idesupport`**: Contains the IntelliJ IDEA GDSL file (`groovyfx.gdsl`) which provides rich auto-completion and DSL awareness in the IDE.
 
-== Modernization Uplift: Legacy vs. JavaFX 25
+== Modernization Uplift: Legacy vs. JavaFX 27
 
-The project has undergone a significant "uplift" to transition from the legacy JavaFX 11/Groovy 2 era to the modern Java 25 / JavaFX 25 ecosystem.
+The project has undergone a significant "uplift" to transition from the legacy JavaFX 11/Groovy 2 era to the modern Java 27 / JavaFX 27 ecosystem.
 
-| Feature | Legacy GroovyFX (JFX 11) | Modern GroovyFX (JFX 25) |
+| Feature | Legacy GroovyFX (JFX 11) | Modern GroovyFX (JFX 27) |
 | :--- | :--- | :--- |
-| **Java Baseline** | Java 8 / 11 | Java 23 / 25 |
-| **Groovy Version** | Groovy 2.x / 3.x | Groovy 5.0+ |
+| **Java Baseline** | Java 8 / 11 | Java 27 |
+| **Groovy Version** | Groovy 2.x / 3.x | Groovy 6.0+ |
 | **Listener Management** | Manual ChangeListeners | Integrated **Subscription API** |
-| **Component Set** | Standard JFX 11 Controls | JFX 25 + **Modern Component Pack** (Card, Badge, etc.) |
+| **Component Set** | Standard JFX 11 Controls | JFX 27 + **Modern Component Pack** (Card, Badge, etc.) |
 | **Layouts** | Basic Layout Panes | **ResponsivePane** and **FormLayout** |
 | **State Management** | Property Binding only | **Reactive Store API** (Vuex/Pinia inspired) |
 | **Event Support** | Mouse/Key events | Added **Touch, Zoom, Rotate, Swipe, and Scroll** events |
 | **Icons** | Manual Image Loading | **Built-in Icon System** with SVG support |
-| **Build System** | Legacy Gradle | **Gradle 9.1+** with Java Toolchains |
+| **Build System** | Legacy Gradle | **Gradle 9.9+** with Java Toolchains |
 
 === Key Modernization Highlights
 

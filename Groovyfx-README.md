@@ -2,8 +2,8 @@
 
 GroovyFX is a Groovy-based DSL for building JavaFX user interfaces.
 
-This version of GroovyFX has been fully modernized for JavaFX 25, Groovy 5, and
-modern Java runtimes (Java 21 / 25). It focuses on correct JavaFX semantics,
+This version of GroovyFX has been fully modernized for JavaFX 27, Groovy 6, and
+Java 27. It focuses on correct JavaFX semantics,
 a clean DSL, and stable test execution.
 
 ---
@@ -23,10 +23,10 @@ Comprehensive documentation is available in the `src/docs/asciidoc` directory an
 
 **Current version:** `1.2.0`
 **Latest tested stack:**
-- Java 25 (LTS)
-- Groovy 5.0.4
-- OpenJFX 25.0.1
-- Gradle 9.1
+- Java 27
+- Groovy 6.0.2
+- OpenJFX 27.0.1.1
+- Gradle 9.9.4
 
 ---
 
@@ -121,9 +121,9 @@ This makes GroovyFX tests reliable in CI and on modern JDKs.
 
 ## Requirements
 
-- Java 25 (JDK 25+ recommended)
-- Groovy 5.0.4+
-- JavaFX 25.x
+- Java 27 or later (the library is compiled for 27)
+- Groovy 6.0.2+
+- JavaFX 27.x
 
 JavaFX must be available either via build dependencies
 or a locally installed OpenJFX distribution.

@@ -1,7 +1,7 @@
 # GroovyFX Quickstart
 
 This quickstart shows how to create and run a **minimal GroovyFX application**
-using modern JavaFX (OpenJFX 25), Groovy 5, and Java 21/25.
+using modern JavaFX (OpenJFX 27), Groovy 6, and Java 27.
 
 ---
 
@@ -39,11 +39,11 @@ repositories {
 }
 
 dependencies {
-    implementation platform("org.apache.groovy:groovy-bom:5.0.3")
+    implementation platform("org.apache.groovy:groovy-bom:6.0.2")
     implementation "org.apache.groovy:groovy"
 
-    implementation "org.openjfx:javafx-controls:25"
-    implementation "org.openjfx:javafx-graphics:25"
+    implementation "org.openjfx:javafx-controls:27.0.1.1"
+    implementation "org.openjfx:javafx-graphics:27.0.1.1"
 
     implementation "org.groovyfx:groovyfx:1.0.0"
 }
@@ -103,8 +103,8 @@ class Main {
 This is useful for quick experiments.
 
 ```groovy
-@Grab('org.apache.groovy:groovy:5.0.3')
-@Grab('org.openjfx:javafx-controls:25')
+@Grab('org.apache.groovy:groovy:6.0.2')
+@Grab('org.openjfx:javafx-controls:27.0.1.1')
 @Grab('org.groovyfx:groovyfx:1.0.0')
 
 import groovyx.javafx.SceneGraphBuilder

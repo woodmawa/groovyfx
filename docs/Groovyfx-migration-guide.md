@@ -1,7 +1,7 @@
 # GroovyFX Migration Guide
 
 This document outlines **important changes and migration notes**
-for users upgrading to the modern GroovyFX (JavaFX 25 / Groovy 5).
+for users upgrading to the modern GroovyFX (JavaFX 27 / Groovy 6).
 
 ---
 
@@ -13,9 +13,12 @@ for users upgrading to the modern GroovyFX (JavaFX 25 / Groovy 5).
 - Older JavaFX versions
 
 ### Now
-- Java **21 or 25**
-- Groovy **5.x**
-- OpenJFX **25.x**
+- Java **27** or later
+- Groovy **6.x**
+- OpenJFX **27.x**
+
+Groovy 6 treats `val` as a keyword in declarations: a local variable called `val` that is
+reassigned no longer compiles, so rename it.
 
 ---
 

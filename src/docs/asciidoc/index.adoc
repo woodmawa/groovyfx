@@ -1,7 +1,7 @@
 = The GroovyFX Guide
 :author: Dean Iverson, Dierk Koenig, Russel Winder, Andres Almiray
 :revnumber: {groovyfx-version}
-:revremark: Modern JavaFX 25 development in Groovy
+:revremark: Modern JavaFX 27 development in Groovy
 :toclevels: 10
 
 include::_links.adoc[]

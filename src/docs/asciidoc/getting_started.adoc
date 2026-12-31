@@ -9,14 +9,14 @@ modern Java versions using Gradle and IntelliJ IDEA.
 
 This document reflects the current GroovyFX setup using:
 
-* Groovy 5
-* JavaFX 25
-* Java 21+ (tested with Java 25)
-* Gradle 8/9+
+* Groovy 6
+* JavaFX 27
+* Java 27
+* Gradle 9.9+
 
 == Prerequisites
 
-* A recent JDK (Java 21 or newer recommended)
+* JDK 27 or newer
 * Gradle (or use the Gradle Wrapper)
 * IntelliJ IDEA (recommended IDE for GroovyFX development)
 
@@ -42,20 +42,20 @@ repositories {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25) // 21+ also supported
+        languageVersion = JavaLanguageVersion.of(27)
     }
 }
 
 dependencies {
     // Keep Groovy modules aligned
-    implementation platform("org.apache.groovy:groovy-bom:5.0.3")
+    implementation platform("org.apache.groovy:groovy-bom:6.0.2")
     implementation "org.apache.groovy:groovy"
 
     implementation "org.groovyfx:groovyfx-ng:<VERSION>"
 }
 
 javafx {
-    version = "25.0.1"
+    version = "27.0.1.1"
     modules = [
         'javafx.base',
         'javafx.graphics',
@@ -77,6 +77,11 @@ tasks.withType(JavaExec).configureEach {
     jvmArgs += [ "--enable-native-access=ALL-UNNAMED" ]
 }
 ----
+
+NOTE: JDK 27 no longer contains the `jdk.jsobject` module that `javafx.web` needs, and version 0.1.0 of
+the JavaFX Gradle plugin does not fetch the JavaFX copy of it. If you use `WebView` or `HTMLEditor`, add
+`implementation "org.openjfx:jdk-jsobject:27.0.1.1:${javafx.platform.classifier}"` to a `dependencies`
+block placed after the `javafx` block. Without it `HTMLEditor` crashes the JVM.
 
 With this setup you can run your application using:
 
