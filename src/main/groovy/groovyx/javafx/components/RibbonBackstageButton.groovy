@@ -1,37 +1,23 @@
 package groovyx.javafx.components
 
 import javafx.scene.control.MenuButton
-import javafx.scene.control.MenuItem
-import javafx.scene.control.SeparatorMenuItem
 
 /**
- * Visible, stable stub for the Ribbon "Backstage" button.
- * Opens the File/Backstage area (future).
+ * The Ribbon's "File" menu. Fill it with menu items, usually built from actions:
+ * <pre>{@code
+ * ribbon {
+ *     backstage('File') {
+ *         menuItem(openAction)
+ *         menuItem(saveAction)
+ *     }
+ * }
+ * }</pre>
  */
 class RibbonBackstageButton extends MenuButton {
 
     RibbonBackstageButton() {
         super("File")
-
-
-        getStyleClass().addAll("ribbon-backstage", "ribbon-header-holder", "ribbon-mini-square")
-
-        // Placeholder items (no real actions yet)
-        def open = new MenuItem("Open")
-        def saveAs = new MenuItem("Save As")
-        def print = new MenuItem("Print")
-        def exit = new MenuItem("Exit")
-
-        items.setAll(
-                open,
-                saveAs,
-                new SeparatorMenuItem(),
-                print,
-                new SeparatorMenuItem(),
-                exit
-        )
-
-        // Keep it non-invasive for demos
+        getStyleClass().addAll("ribbon-backstage", "ribbon-header-holder")
         setFocusTraversable(false)
     }
 }

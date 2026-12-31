@@ -17,6 +17,8 @@
  */
 package groovyx.javafx.factory
 
+import groovyx.javafx.appsupport.Action
+
 /**
  * Factory for {@code shortcut} child elements within a {@code keyboardShortcutRegistry} block.
  *
@@ -31,6 +33,7 @@ class ShortcutFactory extends AbstractFactory {
 
     @Override
     Object newInstance(FactoryBuilderSupport builder, Object name, Object value, Map attributes) {
+        if (value instanceof Action) return value
         String keys   = attributes.remove('keys') as String
         Closure action = attributes.remove('action') as Closure
         return ([keys: keys, action: action] as Map<String, Object>)

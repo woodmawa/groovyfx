@@ -38,6 +38,8 @@ class Badge extends StackPane {
     private final Label label = new Label()
     private final Rectangle background = new Rectangle()
 
+    static final List<String> VARIANTS = ['primary', 'success', 'warning', 'danger'].asImmutable()
+
     private static final double ARC = 10d
     private static final Insets LABEL_PADDING = new Insets(2, 6, 2, 6)
     private static final double BG_EXTRA = 2d
@@ -48,7 +50,8 @@ class Badge extends StackPane {
         // Background pill
         background.arcWidth = ARC
         background.arcHeight = ARC
-        background.fill = Color.LIGHTGRAY
+        background.fill = Color.GRAY
+        background.styleClass.add("groovyfx-badge-background")
 
         // Text
         label.styleClass.add("groovyfx-badge-label")
@@ -70,7 +73,22 @@ class Badge extends StackPane {
     // --- Better binding API ---
     StringProperty textProperty() { label.textProperty() }
 
+    // --- Meaning ---
+    /** One of {@link #VARIANTS}, or null for a neutral badge. The stylesheet gives each its colour. */
+    void setVariant(String variant) {
+        if (variant != null && !(variant in VARIANTS)) {
+            throw new IllegalArgumentException("badge variant must be one of $VARIANTS, got: $variant")
+        }
+        styleClass.removeAll(VARIANTS)
+        if (variant) styleClass.add(variant)
+    }
+    String getVariant() { VARIANTS.find { it in styleClass } }
+
     // --- Fill API ---
-    void setBackgroundFill(Paint paint) { background.fill = paint }
+    /** A colour set here replaces the one from the stylesheet. */
+    void setBackgroundFill(Paint paint) {
+        background.styleClass.clear()
+        background.fill = paint
+    }
     Paint getBackgroundFill() { background.fill }
 }

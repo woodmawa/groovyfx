@@ -20,19 +20,7 @@ import static groovyx.javafx.GroovyFX.start
 start {
     stage(title: "GroovyFX Ribbon Demo", width: 980, height: 600, visible: true) {
 
-        // THIS IS A NORMAL GROOVY STRING
-        final String demoCss =
-                getClass().getResource("/demo/demo.css")?.toExternalForm()
-
-        if (!demoCss) {
-            throw new RuntimeException("demo.css not found on classpath")
-        }
-
-        scene (stylesheets: [demoCss]) {
-
-            /*def css = this.class.getResource("/demo/demo.css")?.toExternalForm()
-            if (css == null) throw new RuntimeException("demo.css not found on classpath")
-            stylesheets << css*/
+        scene {
 
             borderPane {
 

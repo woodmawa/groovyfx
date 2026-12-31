@@ -17,6 +17,7 @@
  */
 package groovyx.javafx.factory
 
+import groovyx.javafx.appsupport.Action
 import groovyx.javafx.appsupport.KeyboardShortcutRegistry
 
 /**
@@ -42,7 +43,9 @@ class KeyboardShortcutRegistryFactory extends AbstractFactory {
 
     @Override
     void setChild(FactoryBuilderSupport builder, Object parent, Object child) {
-        if (parent instanceof KeyboardShortcutRegistry && child instanceof Map) {
+        if (parent instanceof KeyboardShortcutRegistry && child instanceof Action) {
+            parent.register((Action) child)
+        } else if (parent instanceof KeyboardShortcutRegistry && child instanceof Map) {
             String keys = child.get('keys') as String
             Closure action = child.get('action') as Closure
             if (keys && action) {

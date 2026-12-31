@@ -17,6 +17,7 @@
  */
 package groovyx.javafx.appsupport
 
+import javafx.event.ActionEvent
 import javafx.event.EventHandler
 import javafx.scene.Scene
 import javafx.scene.input.KeyCombination
@@ -32,6 +33,7 @@ import javafx.scene.input.KeyEvent
  *     shortcut(keys: "Ctrl+Z",       action: { undo() })
  *     shortcut(keys: "Ctrl+Shift+Z", action: { redo() })
  *     shortcut(keys: "F5",           action: { refresh() })
+ *     shortcut(saveAction)           // an fxaction, using its own accelerator
  * }
  * registry.install(scene)
  * }</pre>
@@ -39,12 +41,20 @@ import javafx.scene.input.KeyEvent
 class KeyboardShortcutRegistry {
 
     private final Map<KeyCombination, Closure> shortcuts = new LinkedHashMap<>()
+    private final List<Action> actions = []
     private final List<Scene> installedScenes = []
 
     private final EventHandler<KeyEvent> handler = { KeyEvent e ->
-        shortcuts.each { KeyCombination kc, Closure action ->
+        // copies, because a shortcut may register or remove others
+        new LinkedHashMap<>(shortcuts).each { KeyCombination kc, Closure action ->
             if (kc.match(e)) {
                 action.call(e)
+                e.consume()
+            }
+        }
+        new ArrayList<>(actions).each { Action action ->
+            if (action.enabled && action.accelerator?.match(e)) {
+                action.fire(new ActionEvent(e.source, e.target))
                 e.consume()
             }
         }
@@ -59,6 +69,20 @@ class KeyboardShortcutRegistry {
     void register(KeyCombination kc, Closure action) {
         shortcuts.put(kc, action)
     }
+
+    /**
+     * Fire the action when its accelerator is pressed. The accelerator is read at that moment, so
+     * it can be changed later, and a disabled action leaves the key press alone.
+     */
+    void register(Action action) {
+        if (!actions.contains(action)) actions.add(action)
+    }
+
+    /** Stop listening for an action's accelerator. */
+    void unregister(Action action) { actions.remove(action) }
+
+    /** The registered actions. */
+    List<Action> getActions() { Collections.unmodifiableList(actions) }
 
     /** Remove a shortcut by {@code KeyCombination}. */
     void unregister(KeyCombination kc) {

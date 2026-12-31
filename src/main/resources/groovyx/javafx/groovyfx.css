@@ -1,0 +1,235 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Default look of the GroovyFX components. scene { } loads this first, so an application's own
+ * stylesheets win. To restyle everything, redefine the -gfx colours on .root in your stylesheet.
+ */
+.root {
+    -gfx-accent: #2b6cc4;
+    -gfx-on-accent: white;
+    -gfx-surface: white;
+    -gfx-surface-alt: #f3f3f3;
+    -gfx-border: #c9ccd3;
+    -gfx-text: #1f2328;
+    -gfx-text-muted: #59636e;
+    -gfx-success: #2e7d32;
+    -gfx-warning: #9a5b00;
+    -gfx-danger: #c62828;
+    -gfx-on-status: white;
+    -gfx-shadow: rgba(0, 0, 0, 0.18);
+}
+
+/* An icon with a fill of its own drops this class */
+.icon-shape { -fx-fill: -gfx-text; }
+
+/* ---- Card, badge ---- */
+.groovyfx-card {
+    -fx-background-color: -gfx-surface;
+    -fx-background-radius: 5;
+    -fx-effect: dropshadow(three-pass-box, -gfx-shadow, 8, 0, 0, 2);
+}
+
+.groovyfx-badge-background { -fx-fill: #6b7280; }
+.groovyfx-badge-label { -fx-text-fill: -gfx-on-status; }
+.groovyfx-badge.primary .groovyfx-badge-background { -fx-fill: -gfx-accent; }
+.groovyfx-badge.primary .groovyfx-badge-label { -fx-text-fill: -gfx-on-accent; }
+.groovyfx-badge.success .groovyfx-badge-background { -fx-fill: -gfx-success; }
+.groovyfx-badge.warning .groovyfx-badge-background { -fx-fill: -gfx-warning; }
+.groovyfx-badge.danger .groovyfx-badge-background { -fx-fill: -gfx-danger; }
+
+/* ---- Fields and forms ---- */
+.groovyfx-number-field:invalid,
+.groovyfx-masked-field:invalid,
+.text-input:invalid,
+.combo-box-base:invalid {
+    -fx-border-color: -gfx-danger;
+    -fx-border-radius: 3;
+}
+
+.form-error {
+    -fx-text-fill: -gfx-danger;
+    -fx-font-size: 0.85em;
+}
+
+.toggle-switch-track { -fx-fill: -gfx-text-muted; }
+.toggle-switch-thumb { -fx-fill: white; }
+.toggle-switch:selected .toggle-switch-track { -fx-fill: -gfx-success; }
+.toggle-switch:focused .toggle-switch-track { -fx-stroke: -gfx-accent; -fx-stroke-width: 2; }
+.toggle-switch:disabled { -fx-opacity: 0.4; }
+
+.groovyfx-tag-input {
+    -fx-background-color: -gfx-surface;
+    -fx-border-color: -gfx-border;
+    -fx-border-radius: 3;
+    -fx-padding: 4;
+}
+.groovyfx-tag-chip {
+    -fx-background-color: -gfx-surface-alt;
+    -fx-background-radius: 10;
+    -fx-padding: 1 4 1 8;
+    -fx-alignment: center-left;
+}
+.groovyfx-tag-remove {
+    -fx-background-color: transparent;
+    -fx-text-fill: -gfx-text-muted;
+    -fx-padding: 0 3 0 3;
+}
+.groovyfx-tag-remove:hover { -fx-text-fill: -gfx-danger; }
+
+/* ---- Breadcrumb, stepper ---- */
+.groovyfx-breadcrumb-current { -fx-text-fill: -gfx-text; -fx-font-weight: bold; }
+.groovyfx-breadcrumb-link { -fx-text-fill: -gfx-accent; }
+.groovyfx-breadcrumb-separator { -fx-text-fill: -gfx-text-muted; }
+
+.groovyfx-stepper-circle {
+    -fx-alignment: center;
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-background-radius: 14;
+    -fx-background-color: -gfx-border;
+    -fx-text-fill: -gfx-text;
+}
+.groovyfx-stepper-circle:active { -fx-background-color: -gfx-accent; -fx-text-fill: -gfx-on-accent; }
+.groovyfx-stepper-circle:completed { -fx-background-color: -gfx-success; -fx-text-fill: -gfx-on-status; }
+.groovyfx-stepper-label { -fx-text-fill: -gfx-text-muted; }
+.groovyfx-stepper-separator { -fx-background-color: -gfx-border; -fx-max-height: 2; }
+
+/* ---- Palette ---- */
+.palette-rail { -fx-background-color: -gfx-surface-alt; -fx-padding: 4; -fx-spacing: 4; }
+.palette-item { -fx-background-color: transparent; -fx-text-fill: -gfx-text; }
+.palette-item:hover { -fx-background-color: -gfx-surface-alt; }
+
+/* ---- Notification ---- */
+.groovyfx-notification {
+    -fx-background-color: #333333;
+    -fx-background-radius: 5;
+    -fx-text-fill: white;
+    -fx-padding: 10;
+}
+
+/* ---- Popover ---- */
+.groovyfx-popover {
+    -fx-background-color: -gfx-surface;
+    -fx-background-radius: 6;
+    -fx-border-color: -gfx-border;
+    -fx-border-radius: 6;
+    -fx-padding: 10;
+    -fx-effect: dropshadow(three-pass-box, -gfx-shadow, 12, 0, 0, 3);
+}
+.groovyfx-popover-title { -fx-font-weight: bold; -fx-padding: 0 0 8 0; }
+
+/* ---- Time and colour pickers ---- */
+.groovyfx-picker-button {
+    -fx-background-color: transparent;
+    -fx-padding: 3 6 3 6;
+}
+.groovyfx-picker-button .icon-shape { -fx-fill: -gfx-text-muted; }
+.groovyfx-picker-button:hover .icon-shape { -fx-fill: -gfx-accent; }
+.groovyfx-time-list { -fx-pref-width: 74; -fx-pref-height: 190; }
+.groovyfx-time-list .list-cell { -fx-alignment: center; }
+
+.groovyfx-colour-swatch {
+    -fx-background-radius: 3;
+    -fx-border-color: -gfx-border;
+    -fx-border-radius: 3;
+    -fx-min-width: 22; -fx-pref-width: 22; -fx-max-width: 22;
+    -fx-min-height: 22; -fx-pref-height: 22; -fx-max-height: 22;
+}
+.groovyfx-colour-swatch:hover, .groovyfx-colour-swatch:focused { -fx-border-color: -gfx-text; }
+.groovyfx-colour-swatch:selected { -fx-border-color: -gfx-accent; -fx-border-width: 3; }
+.groovyfx-colour-heading { -fx-text-fill: -gfx-text-muted; -fx-font-size: 0.9em; }
+
+/* ---- Property sheet ---- */
+.groovyfx-property-sheet { -fx-background-color: -gfx-surface; }
+.groovyfx-property-category {
+    -fx-background-color: -gfx-surface-alt;
+    -fx-font-weight: bold;
+    -fx-padding: 5 8 5 8;
+}
+.groovyfx-property-name { -fx-text-fill: -gfx-text; -fx-padding: 0 0 0 8; }
+.groovyfx-property-description {
+    -fx-background-color: -gfx-surface-alt;
+    -fx-text-fill: -gfx-text-muted;
+    -fx-padding: 8;
+}
+
+/* ---- Carousel ---- */
+.carousel-indicator {
+    -fx-min-width: 8; -fx-min-height: 8;
+    -fx-max-width: 8; -fx-max-height: 8;
+    -fx-background-radius: 8;
+    -fx-background-color: -gfx-border;
+}
+.carousel-indicator.selected { -fx-background-color: -gfx-text-muted; }
+.carousel-arrows .button { -fx-opacity: 0.85; }
+
+/* ---- Ribbon ---- */
+.ribbon { -fx-background-color: transparent; }
+.ribbon-root {
+    -fx-background-color: -gfx-surface-alt;
+    -fx-border-color: -gfx-border;
+    -fx-border-width: 0 0 1 0;
+}
+.ribbon-strip {
+    -fx-background-color: -gfx-surface;
+    -fx-background-insets: 10 10 8 10;
+    -fx-background-radius: 10;
+    -fx-border-color: -gfx-border;
+    -fx-border-radius: 10;
+    -fx-padding: 10;
+}
+.ribbon-tab-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 4 10 4 10;
+}
+.ribbon-tab-button:hover { -fx-background-color: -gfx-surface; -fx-background-radius: 6 6 0 0; }
+.ribbon-tab-button:selected {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -gfx-accent transparent;
+    -fx-border-width: 0 0 3 0;
+}
+.ribbon-group-separator { -fx-opacity: 0.35; }
+.ribbon-group-root { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 8; }
+.ribbon-group-footer, .ribbon-group-title { -fx-background-color: transparent; -fx-border-color: transparent; }
+
+.ribbon-group-launcher, .ribbon-display-options, .ribbon-mini-square {
+    -fx-background-color: transparent;
+    -fx-border-color: -gfx-border;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
+    -fx-padding: 0;
+    -fx-font-size: 9;
+    -fx-alignment: center;
+}
+.ribbon-group-launcher, .ribbon-display-options {
+    -fx-min-width: 14; -fx-pref-width: 14; -fx-max-width: 14;
+    -fx-min-height: 14; -fx-pref-height: 14; -fx-max-height: 14;
+}
+.ribbon-mini-square {
+    -fx-min-width: 18; -fx-pref-width: 18; -fx-max-width: 18;
+    -fx-min-height: 18; -fx-pref-height: 18; -fx-max-height: 18;
+}
+.ribbon-group-launcher:hover, .ribbon-display-options:hover, .ribbon-mini-square:hover {
+    -fx-background-color: -gfx-surface-alt;
+    -fx-border-color: -gfx-text-muted;
+}
+.ribbon-group-launcher.flash { -fx-background-color: -gfx-accent; }
+
+.ribbon-header-row .button, .ribbon-header-row .toggle-button {
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+.ribbon-quickaccess { -fx-background-color: transparent; -fx-padding: 0; -fx-spacing: 2; }
+.ribbon-quickaccess .separator { -fx-padding: 0 2 0 2; -fx-opacity: 0.35; }
+
+.ribbon-backstage {
+    -fx-background-color: transparent;
+    -fx-border-color: -gfx-border;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-padding: 4 10 4 10;
+    -fx-content-display: left;
+}
+.ribbon-backstage:hover { -fx-background-color: -gfx-surface; }
+.ribbon-backstage .label { -fx-text-fill: -gfx-text; }

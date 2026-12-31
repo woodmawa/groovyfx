@@ -17,6 +17,7 @@
  */
 package groovyx.javafx.factory
 
+import groovyx.javafx.appsupport.Theme
 import javafx.scene.Group
 import javafx.scene.Node
 import javafx.scene.Parent
@@ -41,6 +42,7 @@ import javafx.scene.paint.Paint
  * - scene(width:..., height:..., fill:..., depthBuffer:...) { ... }
  * - nested nodes added to a default root container
  * - stylesheet children as Strings or StylesheetRef
+ * - theme: 'light' or 'dark', and defaultStylesheet: false to leave out the component look
  */
 class SceneFactory extends AbstractNodeFactory {
 
@@ -54,6 +56,13 @@ class SceneFactory extends AbstractNodeFactory {
     Object newInstance(FactoryBuilderSupport builder, Object name, Object value, Map attributes) {
         // --- GroovyFX legacy: allow id: 'foo' on Scene to mean "register var foo"
         def varId = attributes.remove('id')
+
+        // Component look, loaded before any stylesheet the script names
+        def theme = attributes.remove('theme')
+        boolean defaultStylesheet = attributes.containsKey('defaultStylesheet') ? attributes.remove('defaultStylesheet') : true
+        if (theme != null && !(theme.toString() in ['light', 'dark'])) {
+            throw new IllegalArgumentException("scene(theme: ...) must be 'light' or 'dark', got: $theme")
+        }
 
         // Determine root from value or attributes
         Parent root = null
@@ -108,6 +117,9 @@ class SceneFactory extends AbstractNodeFactory {
         if (fill != null) {
             scene.setFill((Paint) fill)
         }
+
+        if (defaultStylesheet) Theme.install(scene)
+        if (theme != null) Theme.setDark(scene, theme.toString() == 'dark')
 
         if (varId != null) {
             builder.setVariable(varId.toString(), scene)

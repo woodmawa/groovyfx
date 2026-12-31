@@ -19,10 +19,12 @@ package groovyx.javafx.components
 
 import javafx.geometry.Insets
 import javafx.scene.Node
-import javafx.scene.control.Label
+import javafx.scene.layout.Background
+import javafx.scene.layout.BackgroundFill
+import javafx.scene.layout.CornerRadii
 import javafx.scene.layout.VBox
-import javafx.scene.layout.StackPane
 import javafx.scene.layout.Priority
+import javafx.scene.paint.Color
 
 /**
  * A modern Card component for GroovyFX.
@@ -34,7 +36,8 @@ class Card extends VBox {
 
     Card() {
         this.getStyleClass().add("groovyfx-card")
-        this.setStyle("-fx-background-color: white; -fx-background-radius: 5; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 10, 0, 0, 5);")
+        // Plain fallback; groovyfx.css sets the themed look
+        this.setBackground(new Background(new BackgroundFill(Color.WHITE, new CornerRadii(5), Insets.EMPTY)))
         
         header.getStyleClass().add("card-container")
         body.getStyleClass().add("card-container")

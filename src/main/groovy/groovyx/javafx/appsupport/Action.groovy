@@ -241,4 +241,15 @@ public class Action {
 	public final KeyCombination getAccelerator() {
 		return accelerator.get();
 	}
+
+	/** Name used to look the action up in an {@code ActionRegistry}; the DSL sets it from {@code id}. */
+	String id
+
+	/**
+	 * Runs the handler, unless the action is disabled. Buttons, menu items and keyboard shortcuts
+	 * all come through here.
+	 */
+	public void fire(ActionEvent event = new ActionEvent()) {
+		if (isEnabled()) getOnAction()?.handle(event);
+	}
 }

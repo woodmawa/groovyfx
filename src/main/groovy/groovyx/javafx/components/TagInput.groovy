@@ -35,6 +35,7 @@ import javafx.scene.control.MenuItem
 import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.layout.FlowPane
+import javafx.scene.layout.HBox
 
 /**
  * A tag/chip input control that lets users enter and remove text tags.
@@ -142,15 +143,15 @@ class TagInput extends FlowPane {
         children.add(inputField)
     }
 
-    private FlowPane buildChip(String tag) {
+    private HBox buildChip(String tag) {
         Label lbl = new Label(tag)
         Button removeBtn = new Button('×')
         removeBtn.styleClass.add('groovyfx-tag-remove')
         removeBtn.onAction = { e -> tags.remove(tag) }
 
-        FlowPane chip = new FlowPane(lbl, removeBtn)
+        HBox chip = new HBox(lbl, removeBtn)
         chip.styleClass.add('groovyfx-tag-chip')
-        chip.hgap = 2
+        chip.spacing = 2
         chip
     }
 

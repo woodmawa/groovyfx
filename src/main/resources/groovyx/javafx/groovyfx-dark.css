@@ -1,0 +1,31 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Dark colours, loaded after groovyfx.css by scene(theme: 'dark') or Theme.setDark(scene, true).
+ * The -fx values recolour the standard JavaFX controls as well.
+ */
+.root {
+    -fx-base: #3a3d42;
+    -fx-background: #1e1f22;
+    -fx-control-inner-background: #2b2d31;
+    -fx-control-inner-background-alt: #303237;
+    -fx-accent: #3d6fb0;
+    -fx-focus-color: #6aa9f5;
+    -fx-default-button: #3d6fb0;
+    -fx-text-box-border: #6b7079;
+
+    -gfx-accent: #6aa9f5;
+    -gfx-on-accent: #10243c;
+    -gfx-surface: #2b2d31;
+    -gfx-surface-alt: #232428;
+    -gfx-border: #50545c;
+    -gfx-text: #e6e8eb;
+    -gfx-text-muted: #a5abb3;
+    -gfx-success: #81c995;
+    -gfx-warning: #f0b860;
+    -gfx-danger: #ff8a80;
+    -gfx-on-status: #1e1f22;
+    -gfx-shadow: rgba(0, 0, 0, 0.5);
+}
+.groovyfx-badge-background { -fx-fill: #a5abb3; }
+.text-input { -fx-prompt-text-fill: -gfx-text-muted; }

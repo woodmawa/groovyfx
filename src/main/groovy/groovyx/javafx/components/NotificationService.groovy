@@ -3,6 +3,7 @@ package groovyx.javafx.components
 import groovy.transform.CompileDynamic
 import groovy.transform.CompileStatic
 import groovyx.javafx.SceneGraphBuilder
+import groovyx.javafx.appsupport.Theme
 import groovyx.javafx.module.ModuleRegistry
 import groovyx.javafx.module.UIModule
 import javafx.animation.FadeTransition
@@ -51,14 +52,11 @@ final class NotificationService {
 
         ModuleRegistry.register(DEFAULT_VIEW_MODULE_NAME, dslModule { Map ctx ->
             def msg = (ctx.message ?: "").toString()
+            // The popup takes its owner's stylesheets, so only a plain JavaFX owner needs ours added
+            def themed = ctx.owner?.scene?.stylesheets?.contains(Theme.STYLESHEET)
 
-            stackPane(padding: new javafx.geometry.Insets(20)) {
-                label(text: msg) {
-                    setStyle("-fx-background-color: #333333; " +
-                            "-fx-text-fill: white; " +
-                            "-fx-padding: 10px; " +
-                            "-fx-background-radius: 5px;")
-                }
+            stackPane(padding: new javafx.geometry.Insets(20), stylesheets: themed ? [] : [Theme.STYLESHEET]) {
+                label(text: msg, styleClass: 'groovyfx-notification')
             }
         })
     }

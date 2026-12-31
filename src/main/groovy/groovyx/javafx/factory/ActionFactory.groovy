@@ -19,11 +19,12 @@ package groovyx.javafx.factory
 
 import groovy.util.logging.Slf4j
 import groovyx.javafx.appsupport.Action
-import javafx.beans.value.ChangeListener
-import javafx.beans.value.ObservableValue
+import groovyx.javafx.appsupport.ActionBinding
+import groovyx.javafx.components.Icon
 import javafx.scene.control.Tooltip
 import javafx.scene.image.Image
 import javafx.scene.image.ImageView
+import javafx.scene.input.KeyCombination
 
 /**
  * @author Andres Almiray
@@ -42,6 +43,9 @@ class ActionFactory extends AbstractFXBeanFactory {
     @Override
     boolean onHandleNodeAttributes(FactoryBuilderSupport builder, Object node, Map attributes) {
         attributes.remove('id')
+        if (attributes.accelerator instanceof CharSequence) {
+            attributes.accelerator = KeyCombination.valueOf(attributes.accelerator.toString())
+        }
         return Object.onHandleNodeAttributes(builder, node, attributes)
     }
 
@@ -59,77 +63,14 @@ class ActionFactory extends AbstractFXBeanFactory {
         actionParams
     }
 
-    static void applyAction(control, Action action, Map actionParams) {
-        MetaClass mc = control.metaClass
-
-        if (!actionParams.skipOnAction && mc.respondsTo(control, "onActionProperty")) {
-            action.onActionProperty().addListener(new ChangeListener() {
-                void changed(ObservableValue observableValue, Object oldValue, Object newValue) {
-                    control.onActionProperty().set(newValue)
-                }
-            })
-            control.onActionProperty().set(action.onAction)
-        }
-
-        if (!actionParams.skipName && mc.respondsTo(control, "textProperty")) {
-            action.nameProperty().addListener(new ChangeListener() {
-                void changed(ObservableValue observableValue, Object oldValue, Object newValue) {
-                    control.textProperty().set(newValue)
-                }
-            })
-            control.textProperty().set(action.name)
-        }
-
-        if (!actionParams.skipDescription && mc.respondsTo(control, "tooltipProperty")) {
-            action.descriptionProperty().addListener(new ChangeListener() {
-                void changed(ObservableValue observableValue, Object oldValue, Object newValue) {
-                    setTooltip(control, newValue)
-                }
-            })
-            if (action.description) setTooltip(control, action.description)
-        }
-
-        if (!actionParams.skipAccelerator && mc.respondsTo(control, "acceleratorProperty")) {
-            action.acceleratorProperty().addListener(new ChangeListener() {
-                void changed(ObservableValue observableValue, Object oldValue, Object newValue) {
-                    control.acceleratorProperty().set(newValue)
-                }
-            })
-            if (action.accelerator != null) control.acceleratorProperty().set(action.accelerator)
-        }
-
-        if (mc.respondsTo(control, "graphicProperty")) {
-            if (!actionParams.skipIcon) {
-                action.iconProperty().addListener(new ChangeListener() {
-                    void changed(ObservableValue observableValue, Object oldValue, Object newValue) {
-                        setIcon(control, newValue)
-                    }
-                })
-                if (action.icon) setIcon(control, action.icon)
-            }
-        }
-
-        if (!actionParams.skipSelected && mc.respondsTo(control, "selectedProperty")) {
-            action.selectedProperty().addListener(new ChangeListener() {
-                void changed(ObservableValue observableValue, Object oldValue, Object newValue) {
-                    control.selectedProperty().set(newValue)
-                }
-            })
-            control.selectedProperty().set(action.selected)
-        }
-
-        if (!actionParams.skipEnabled && mc.respondsTo(control, "disableProperty")) {
-            action.enabledProperty().addListener(new ChangeListener() {
-                void changed(ObservableValue observableValue, Object oldValue, Object newValue) {
-                    control.disableProperty().set(!newValue)
-                }
-            })
-            control.disableProperty().set(!action.enabled)
-        }
+    /** Keeps the control in step with the action. Dispose of the result to stop. */
+    static ActionBinding applyAction(control, Action action, Map actionParams) {
+        new ActionBinding(control, action, actionParams ?: [:])
     }
 
     /**
      * Accepts either:
+     *  - the name of a built-in {@link Icon}, such as "undo"
      *  - a URL-like string (file:/, jar:/, http(s): etc.)
      *  - a classpath resource path (e.g. "icons/cut.png")
      *
@@ -138,6 +79,11 @@ class ActionFactory extends AbstractFXBeanFactory {
     static void setIcon(node, String iconUrl) {
         if (!iconUrl || node == null) return
         if (!node.metaClass.respondsTo(node, "graphicProperty")) return
+
+        if (Icon.isBuiltIn(iconUrl)) {
+            node.graphicProperty().set(new Icon(iconName: iconUrl))
+            return
+        }
 
         try {
             String urlString

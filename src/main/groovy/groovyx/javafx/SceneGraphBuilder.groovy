@@ -308,6 +308,7 @@ class SceneGraphBuilder extends FactoryBuilderSupport
         def id = attributes?.remove("id")
         if (id != null) {
             builder.setVariable(id.toString(), node)
+            if (node instanceof groovyx.javafx.appsupport.Action) node.id = id.toString()
         }
     }
 
