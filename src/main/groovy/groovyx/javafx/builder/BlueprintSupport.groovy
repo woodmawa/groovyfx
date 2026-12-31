@@ -34,7 +34,7 @@ import javafx.scene.Group
 trait BlueprintSupport {
 
     // Provided by FactoryBuilderSupport — used for factory introspection
-    abstract Map getRegisteredFactories()
+    abstract Map getFactories()
 
     UIModule compile(@DelegatesTo(strategy = Closure.DELEGATE_FIRST) Closure<?> dsl) {
         new CachedModule(dsl)
@@ -79,7 +79,7 @@ trait BlueprintSupport {
     Map<String, Class<? extends Node>> buildBlueprintTypeIndex() {
         Map<String, Class<? extends Node>> index = new LinkedHashMap<>(defaultBlueprintTypeIndex())
         try {
-            def factories = this.getRegisteredFactories()
+            def factories = this.getFactories()
             factories?.each { String name, factory ->
                 if (factory?.respondsTo('getBeanClass') || factory?.hasProperty('beanClass')) {
                     Class beanCls = factory?.beanClass

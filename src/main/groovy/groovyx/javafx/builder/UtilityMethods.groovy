@@ -22,6 +22,7 @@ import groovy.util.logging.Slf4j
 import groovyx.javafx.components.Notification
 import groovyx.javafx.factory.ComponentClassFactory
 import javafx.application.Platform
+import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue
 import javafx.concurrent.Worker
 import javafx.scene.paint.Color
@@ -98,37 +99,35 @@ trait UtilityMethods {
             if (wv.engine.loadWorker.state == Worker.State.SUCCEEDED) {
                 c.call(wv)
             } else {
-                def listener = new javafx.beans.value.ChangeListener<Worker.State>() {
-                    @Override
-                    void changed(ObservableValue<? extends Worker.State> observable,
-                                 Worker.State oldState, Worker.State newState) {
-                        defer {
-                            switch (newState) {
-                                case Worker.State.SUCCEEDED:
-                                    try {
-                                        c.call(wv)
-                                    } catch (Throwable t) {
-                                        log.error("submit: web view callback failed", t)
-                                    }
-                                    wv.engine.loadWorker.stateProperty().removeListener(this)
-                                    break
-                                case Worker.State.FAILED:
-                                    log.warn(wv.engine.loadWorker.message)
-                                    if (wv.engine.loadWorker.exception?.message) {
-                                        log.warn(wv.engine.loadWorker.exception.message)
-                                    }
-                                    wv.engine.loadWorker.stateProperty().removeListener(this)
-                                    break
-                                case Worker.State.CANCELLED:
-                                    log.warn(wv.engine.loadWorker.message)
-                                    wv.engine.loadWorker.stateProperty().removeListener(this)
-                                    break
-                                default:
-                                    break
-                            }
+                // A trait cannot hold an anonymous inner class, so the listener is a coerced closure.
+                ChangeListener<Worker.State> listener = null
+                listener = { ObservableValue observable, Worker.State oldState, Worker.State newState ->
+                    defer {
+                        switch (newState) {
+                            case Worker.State.SUCCEEDED:
+                                try {
+                                    c.call(wv)
+                                } catch (Throwable t) {
+                                    log.error("submit: web view callback failed", t)
+                                }
+                                wv.engine.loadWorker.stateProperty().removeListener(listener)
+                                break
+                            case Worker.State.FAILED:
+                                log.warn(wv.engine.loadWorker.message)
+                                if (wv.engine.loadWorker.exception?.message) {
+                                    log.warn(wv.engine.loadWorker.exception.message)
+                                }
+                                wv.engine.loadWorker.stateProperty().removeListener(listener)
+                                break
+                            case Worker.State.CANCELLED:
+                                log.warn(wv.engine.loadWorker.message)
+                                wv.engine.loadWorker.stateProperty().removeListener(listener)
+                                break
+                            default:
+                                break
                         }
                     }
-                }
+                } as ChangeListener<Worker.State>
                 wv.engine.loadWorker.stateProperty().addListener(listener)
             }
         }

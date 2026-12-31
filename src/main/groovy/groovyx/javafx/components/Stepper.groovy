@@ -72,7 +72,7 @@ class Stepper extends BorderPane {
     private Button nextBtn
 
     Stepper() {
-        setAccessibleRole(AccessibleRole.PAGE_TAB_LIST)
+        setAccessibleRole(AccessibleRole.PARENT)
         styleClass.add('groovyfx-stepper')
 
         stepIndicatorBar = new HBox(8)

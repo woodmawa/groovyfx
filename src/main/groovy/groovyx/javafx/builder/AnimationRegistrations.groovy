@@ -34,7 +34,7 @@ trait AnimationRegistrations {
 
     abstract void registerFactory(String name, Factory factory)
     abstract void safeRegisterFactory(String name, Factory factory)
-    abstract void registerExplicitMethod(String name, Object method)
+    abstract void registerExplicitMethod(String name, Closure method)
     abstract def defer(Closure c)
     abstract void notify(String message, Duration duration)
     abstract void notify(Map args, String message)

@@ -65,7 +65,7 @@ class DataGrid<T> extends BorderPane {
     private Pagination paginationControl
 
     DataGrid() {
-        setAccessibleRole(AccessibleRole.TABLE_ROW_ITEM)
+        setAccessibleRole(AccessibleRole.PARENT)
         styleClass.add('groovyfx-data-grid')
 
         filteredItems = new FilteredList<>(sourceItems)

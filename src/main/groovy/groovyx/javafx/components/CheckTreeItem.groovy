@@ -73,7 +73,8 @@ class CheckTreeItem<T> extends TreeItem<T> {
     }
 
     private void propagateToParent() {
-        TreeItem<T> p = parent
+        // getParent(), not parent: the bare name resolves to TreeItem's private property wrapper field
+        TreeItem<T> p = getParent()
         if (p instanceof CheckTreeItem) {
             ((CheckTreeItem<T>) p).updateFromChildren()
         }

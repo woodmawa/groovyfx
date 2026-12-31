@@ -28,7 +28,4 @@ class StoreFactory extends AbstractFactory {
 
     @Override
     boolean isLeaf() { true }
-
-    @Override
-    boolean isHandlingErrors() { false }
 }
