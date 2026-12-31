@@ -219,74 +219,74 @@ public abstract class AbstractNodeFactory extends AbstractFXBeanFactory {
         Node n = (Node) node
         boolean isGrid = parent instanceof GridPane
 
-        def val
+        def attrVal
 
         // Halignment
-        val = attributes.remove("halignment")
-        if (val != null) {
-            tryCall(parent, "setHalignment", n, doEnum.call(HPos, val))
+        attrVal = attributes.remove("halignment")
+        if (attrVal != null) {
+            tryCall(parent, "setHalignment", n, doEnum.call(HPos, attrVal))
         }
 
         // Valignment
-        val = attributes.remove("valignment")
-        if (val != null) {
-            tryCall(parent, "setValignment", n, doEnum.call(VPos, val))
+        attrVal = attributes.remove("valignment")
+        if (attrVal != null) {
+            tryCall(parent, "setValignment", n, doEnum.call(VPos, attrVal))
         }
 
         // column / columnIndex / col
-        val = attributes.remove("column") ?: attributes.remove("columnIndex") ?: attributes.remove("col")
-        if (val != null) {
-            Integer iv = toInt(val)
+        attrVal = attributes.remove("column") ?: attributes.remove("columnIndex") ?: attributes.remove("col")
+        if (attrVal != null) {
+            Integer iv = toInt(attrVal)
             if (isGrid) {
                 GridPane.setColumnIndex(n, iv)
             } else {
-                tryCall(parent, "setColumnIndex", n, iv != null ? iv : val)
+                tryCall(parent, "setColumnIndex", n, iv != null ? iv : attrVal)
             }
         }
 
         // row / rowIndex
-        val = attributes.remove("row") ?: attributes.remove("rowIndex")
-        if (val != null) {
-            Integer iv = toInt(val)
+        attrVal = attributes.remove("row") ?: attributes.remove("rowIndex")
+        if (attrVal != null) {
+            Integer iv = toInt(attrVal)
             if (isGrid) {
                 GridPane.setRowIndex(n, iv)
             } else {
-                tryCall(parent, "setRowIndex", n, iv != null ? iv : val)
+                tryCall(parent, "setRowIndex", n, iv != null ? iv : attrVal)
             }
         }
 
         // columnSpan aliases: columnSpan, colSpan, colspan, cols
-        val = attributes.remove("columnSpan") ?: attributes.remove("colSpan") ?: attributes.remove("colspan") ?: attributes.remove("cols")
-        if (val != null) {
-            Integer iv = toInt(val)
+        attrVal = attributes.remove("columnSpan") ?: attributes.remove("colSpan") ?: attributes.remove("colspan") ?: attributes.remove("cols")
+        if (attrVal != null) {
+            Integer iv = toInt(attrVal)
             if (isGrid) {
                 GridPane.setColumnSpan(n, iv)
             } else {
-                tryCall(parent, "setColumnSpan", n, iv != null ? iv : val)
+                tryCall(parent, "setColumnSpan", n, iv != null ? iv : attrVal)
             }
         }
 
         // rowSpan aliases: rowSpan, rowspan, rows
-        val = attributes.remove("rowSpan") ?: attributes.remove("rowspan") ?: attributes.remove("rows")
-        if (val != null) {
-            Integer iv = toInt(val)
+        attrVal = attributes.remove("rowSpan") ?: attributes.remove("rowspan") ?: attributes.remove("rows")
+        if (attrVal != null) {
+            Integer iv = toInt(attrVal)
             if (isGrid) {
                 GridPane.setRowSpan(n, iv)
             } else {
-                tryCall(parent, "setRowSpan", n, iv != null ? iv : val)
+                tryCall(parent, "setRowSpan", n, iv != null ? iv : attrVal)
             }
         }
 
         // span shorthand: span: [colSpan, rowSpan] or span: colSpan
-        val = attributes.remove("span")
-        if (val != null) {
+        attrVal = attributes.remove("span")
+        if (attrVal != null) {
             def cspan = null
             def rspan = null
-            if (val instanceof List && val.size() >= 2) {
-                cspan = val[0]
-                rspan = val[1]
+            if (attrVal instanceof List && attrVal.size() >= 2) {
+                cspan = attrVal[0]
+                rspan = attrVal[1]
             } else {
-                cspan = val
+                cspan = attrVal
             }
 
             Integer csi = toInt(cspan)
@@ -303,9 +303,9 @@ public abstract class AbstractNodeFactory extends AbstractFXBeanFactory {
         }
 
         // Hgrow
-        val = attributes.remove("hgrow")
-        if (val != null) {
-            def p = (val instanceof Boolean) ? (val ? Priority.ALWAYS : Priority.NEVER) : doEnum.call(Priority, val)
+        attrVal = attributes.remove("hgrow")
+        if (attrVal != null) {
+            def p = (attrVal instanceof Boolean) ? (attrVal ? Priority.ALWAYS : Priority.NEVER) : doEnum.call(Priority, attrVal)
             if (isGrid) {
                 GridPane.setHgrow(n, p)
             } else {
@@ -317,9 +317,9 @@ public abstract class AbstractNodeFactory extends AbstractFXBeanFactory {
         }
 
         // Vgrow
-        val = attributes.remove("vgrow")
-        if (val != null) {
-            def p = (val instanceof Boolean) ? (val ? Priority.ALWAYS : Priority.NEVER) : doEnum.call(Priority, val)
+        attrVal = attributes.remove("vgrow")
+        if (attrVal != null) {
+            def p = (attrVal instanceof Boolean) ? (attrVal ? Priority.ALWAYS : Priority.NEVER) : doEnum.call(Priority, attrVal)
             if (isGrid) {
                 GridPane.setVgrow(n, p)
             } else {
@@ -331,9 +331,9 @@ public abstract class AbstractNodeFactory extends AbstractFXBeanFactory {
         }
 
         // Margin
-        val = attributes.remove("margin")
-        if (val != null) {
-            def ins = doInsets.call(val)
+        attrVal = attributes.remove("margin")
+        if (attrVal != null) {
+            def ins = doInsets.call(attrVal)
             if (isGrid) {
                 GridPane.setMargin(n, ins)
             } else {
@@ -342,9 +342,9 @@ public abstract class AbstractNodeFactory extends AbstractFXBeanFactory {
         }
 
         // Alignment
-        val = attributes.remove("alignment")
-        if (val != null) {
-            tryCall(parent, "setAlignment", n, doEnum.call(Pos, val))
+        attrVal = attributes.remove("alignment")
+        if (attrVal != null) {
+            tryCall(parent, "setAlignment", n, doEnum.call(Pos, attrVal))
         }
     }
 

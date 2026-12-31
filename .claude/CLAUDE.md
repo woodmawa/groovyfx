@@ -8,7 +8,7 @@ _Read this before any action. Non-negotiable._
 | Fact | Rule |
 |------|------|
 | Windows project, Linux CC container | **No bash file access.** `/mnt/c/` does NOT exist. |
-| Build tool | **Never emit `./gradlew` or `gradlew.bat`.** Will runs builds manually on Windows. Do not suggest or attempt to build/test. |
+| Build tool | Claude may run Gradle builds, tests and demos (Will, 2026-12-31), through `groovy-filesystem:execute action=powershell` with `gradlew.bat`, or the AW `gradle-test-summary` flow for tests. If those tools are not in the session, do not build: say so. |
 | File I/O | ALL reads and writes go through `groovy-filesystem` MCP tools only. |
 | Execution | Use `groovy-filesystem:execute action=powershell` or `action=groovy` for any Windows-side scripting. `action=python` is available but see §5 for `{}` escaping. |
 | Module system | Project uses JPMS (`module-info.java`). Any new package must be exported AND opened in `src/module-info/java/module-info.java` or runtime reflection will fail. |
@@ -57,7 +57,7 @@ method `abstract void registerFactory(String, Factory)` in each trait delegates 
 Traits call `this.registerFactory(...)` — that resolves to the SGB override at runtime.
 
 ### 3.4 `@CompileStatic` on trait methods
-All trait methods that access `getRegisteredFactories()` or SGB internals must handle the
+All trait methods that access `getFactories()` or SGB internals must handle the
 return type explicitly — Groovy's type inference across trait boundaries is weaker than
 within a single class. Prefer explicit casts over `def`.
 
