@@ -44,6 +44,8 @@ import javafx.scene.paint.Paint
  */
 class SceneFactory extends AbstractNodeFactory {
 
+    private static final String EXPLICIT_ROOT_KEY = "groovyfx.explicitRoot"
+
     SceneFactory(Class beanClass) {
         super(beanClass)
     }
@@ -80,6 +82,7 @@ class SceneFactory extends AbstractNodeFactory {
         }
 
         // If no root supplied, use a layout container root (StackPane) rather than Group.
+        boolean explicitRoot = root != null
         if (root == null) {
             root = new StackPane()
         }
@@ -110,13 +113,20 @@ class SceneFactory extends AbstractNodeFactory {
             builder.setVariable(varId.toString(), scene)
         }
 
+        if (explicitRoot) {
+            scene.properties.put(EXPLICIT_ROOT_KEY, true)
+        }
+
         return scene
     }
 
     @Override
     void setChild(FactoryBuilderSupport builder, Object parent, Object child) {
-        // A Parent nested directly under scene becomes the root
-        if (child instanceof Parent) {
+        // A Parent nested directly under scene becomes the root, unless the script supplied a
+        // root that can hold it: then it is added there like any other node.
+        boolean keepRoot = parent.properties.containsKey(EXPLICIT_ROOT_KEY) &&
+                (parent.root instanceof Pane || parent.root instanceof Group)
+        if (child instanceof Parent && !keepRoot) {
             parent.root = (Parent) child
             return
         }

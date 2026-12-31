@@ -4,6 +4,9 @@ import groovyx.javafx.GroovyFX
 import groovyx.javafx.Store
 import javafx.beans.binding.Bindings
 
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
 /**
  * Demonstrates the GroovyFX reactive Store API.
  * Shows reducers, dispatch, select (derived values), and subscribe.
@@ -18,8 +21,8 @@ GroovyFX.start {
     appStore.addReducer("addMsg")    { s, msg -> s + [messages: s.messages + msg] }
 
     // Derived selector — updates whenever state changes
-    def countText = appStore.select { "Count: ${it.count}" }
-    def msgCount  = appStore.select { "Messages: ${it.messages.size()}" }
+    def countText = appStore.select { "Count: ${it.count}".toString() }
+    def msgCount  = appStore.select { "Messages: ${it.messages.size()}".toString() }
 
     // Subscribe for side effects
     appStore.subscribe { state ->
@@ -43,12 +46,13 @@ GroovyFX.start {
                 )
 
                 hbox(spacing: 8) {
-                    button(text: "+") { appStore.dispatch("increment") }
-                    button(text: "-") { appStore.dispatch("decrement") }
-                    button(text: "Reset") { appStore.dispatch("reset") }
-                    button(text: "Add Msg") {
-                        appStore.dispatch("addMsg", "Message at ${new Date().format('HH:mm:ss')}")
-                    }
+                    button(text: "+", onAction: { appStore.dispatch("increment") })
+                    button(text: "-", onAction: { appStore.dispatch("decrement") })
+                    button(text: "Reset", onAction: { appStore.dispatch("reset") })
+                    button(text: "Add Msg", onAction: {
+                        def time = LocalTime.now().format(DateTimeFormatter.ofPattern('HH:mm:ss'))
+                        appStore.dispatch("addMsg", "Message at $time")
+                    })
                 }
 
                 label(text: "State JSON:")

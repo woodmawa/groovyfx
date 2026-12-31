@@ -170,6 +170,12 @@ javafx {
     ]
 }
 
+// JDK 27 no longer contains jdk.jsobject, which javafx.web needs (without it HTMLEditor crashes the JVM).
+// JavaFX publishes it as a platform-specific jar, and the JavaFX plugin only fetches the empty one.
+dependencies {
+    implementation "org.openjfx:jdk-jsobject:$javafxVersion:${javafx.platform.classifier}"
+}
+
 /**
  * JPMS: compile module-info *after* Groovy has produced classes, so exports/opens resolve.
  */

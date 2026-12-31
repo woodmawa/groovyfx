@@ -65,7 +65,7 @@ class CurrencyField extends NumberField {
             } else {
                 // Show raw numeric value for editing
                 internalUpdate = true
-                setText(typedValue.get().toPlainString())
+                setText(getTypedValue().toPlainString())
                 internalUpdate = false
             }
         }

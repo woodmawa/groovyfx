@@ -9,7 +9,7 @@ import javafx.scene.control.Button
 FxToolkit.ensureStarted()
 
 // Step B: record Blueprint from DSL, return BlueprintModule
-def module = SceneGraphBuilder.blueprint {
+def module = SceneGraphBuilder.blueprintStatic {
     vbox(spacing: 12d, padding: 16, alignment: "CENTER") {
         label(text: "Blueprint hooks demo (recorded from DSL)")
         button(text: "Click me", onAction: "demo.clicked")

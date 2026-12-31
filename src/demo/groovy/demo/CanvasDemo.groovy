@@ -15,20 +15,32 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import javafx.scene.paint.Color
+
 import static groovyx.javafx.GroovyFX.start
 
 /**
  *
  * @author jimclarke
  */
+
+// Script properties, so that bind(this, "name") can find them. An assignment to an undeclared
+// name inside the start closure would create a builder variable instead.
+x1 = 100
+y1 = 100
+x2 = 300
+y2 = 300
+lw = 10
+f = Color.YELLOW
+s = Color.NAVY
+
+x = 50
+y = 50
+w = 100
+h = 50
+c = Color.GREEN
+
 start {
-    x1 = 100
-    y1 = 100
-    x2 = 300
-    y2 = 300
-    lw = 10
-    f = yellow
-    s = navy
     stage(title: "Canvas Demo", x: 100, y: 100, visible: true, style: "decorated", primary: true) {
         scene(id: "sc", fill: GROOVYBLUE, width: 400, height: 400) {
             canvas( id:"canvas", width: bind(sc.width()), height: bind(sc.height()) ) {
@@ -41,8 +53,8 @@ start {
                 lineTo (x: bind(this, "x2"), y: bind(this,"y2"))
                 strokePath()
                 onMouseClicked {
-                    f = cyan
-                    s = red
+                    this.f = cyan
+                    this.s = red
                     canvas.userData.draw()
                 }
             }
@@ -56,22 +68,15 @@ start {
         lineTo 300, 100
         strokePath()
     }
-    x = 50
-    y = 50
-    w = 100
-    h = 50
-    c = green
     d = draw() {
         fill(p: bind (this,"c"))
-        fillOval(x:bind(this, "x"),y:bind(this, "y"), 
+        fillOval(x:bind(this, "x"),y:bind(this, "y"),
             w:bind(this, "w"), h:bind(this, "h"))
     }
     d.draw(canvas)
-    
-    c=purple
-    x = 150
-    y = 350
+
+    this.c = purple
+    this.x = 150
+    this.y = 350
     d.draw(canvas)
 }
-
-

@@ -1,7 +1,6 @@
 package demo.components
 
 import groovyx.javafx.GroovyFX
-import groovyx.javafx.components.PaletteView
 import groovyx.javafx.components.palette.PaletteGroup
 import groovyx.javafx.components.palette.PaletteItem
 import groovyx.javafx.components.palette.PaletteModel
@@ -30,27 +29,20 @@ GroovyFX.start {
                 // Left: TREE_VIEW strategy (default)
                 vbox(spacing: 4, minWidth: 200) {
                     label(text: "TREE_VIEW strategy", style: "-fx-font-weight:bold; -fx-padding:4")
-                    def pv1 = new PaletteView()
-                    pv1.prefWidth = 200
-                    pv1.prefHeight = 360
-                    pv1.onItemSelected  = { item -> println "Selected:  ${item.label}" }
-                    pv1.onItemActivated = { item -> println "Activated: ${item.label}" }
-                    pv1.model = model
-                    getChildren().add(pv1)
+                    def tree = paletteView(model: model,
+                            onItemSelected: { item -> println "Selected:  ${item.label}" },
+                            onItemActivated: { item -> println "Activated: ${item.label}" })
+                    tree.setPrefSize(300, 360)
                 }
 
-                javafx.scene.control.Separator(orientation: javafx.geometry.Orientation.VERTICAL)
+                separator(orientation: VERTICAL)
 
                 // Right: TITLED_PANE strategy
                 vbox(spacing: 4, minWidth: 200) {
                     label(text: "TITLED_PANE strategy", style: "-fx-font-weight:bold; -fx-padding:4")
-                    def pv2 = new PaletteView()
-                    pv2.renderStrategy = PaletteView.RenderStrategy.TITLED_PANE
-                    pv2.prefWidth = 200
-                    pv2.prefHeight = 360
-                    pv2.onItemActivated = { item -> println "Activated: ${item.label}" }
-                    pv2.model = model
-                    getChildren().add(pv2)
+                    def panes = paletteView(model: model, renderStrategy: "titledPane",
+                            onItemActivated: { item -> println "Activated: ${item.label}" })
+                    panes.setPrefSize(200, 360)
                 }
             }
         }

@@ -23,7 +23,10 @@
 package groovyx.javafx.factory
 
 import groovy.util.FactoryBuilderSupport
+import groovyx.javafx.binding.BindingHolder
 import groovyx.javafx.canvas.CanvasOperation
+import groovyx.javafx.canvas.OpParamCoercion
+import javafx.scene.canvas.GraphicsContext
 
 /**
  * Factory for CanvasOperation leaf nodes (fill, stroke, lineTo, etc).
@@ -32,6 +35,19 @@ import groovyx.javafx.canvas.CanvasOperation
  * which incorrectly attempts to instantiate java.lang.Object(builder,name,value,attrs).
  */
 class CanvasOperationFactory extends AbstractFXBeanFactory {
+
+    /** Reads its bound parameters again before each draw, so that a redraw shows their current values. */
+    private static class BoundOperation implements CanvasOperation {
+        CanvasOperation operation
+        Map params
+
+        void initParams(Object obj) { operation.initParams(obj) }
+
+        void execute(GraphicsContext gc) {
+            operation.initParams(params)
+            operation.execute(gc)
+        }
+    }
 
     CanvasOperationFactory(beanClass) {
         super(beanClass)
@@ -44,7 +60,13 @@ class CanvasOperationFactory extends AbstractFXBeanFactory {
         // IMPORTANT: construct the actual beanClass (CanvasOperation impl)
         def result = super.newInstance(builder, name, value, attributes)
 
-        if (result instanceof CanvasOperation) {
+        if (result instanceof CanvasOperation && !(result instanceof OpParamCoercion)) {
+            // Plain operations read positional values by index: moveTo(10, 20). Named ones,
+            // moveTo(x: 10, y: bind(...)), stay in the attributes and are set as bean properties.
+            if (value != null) {
+                result.initParams(value)
+            }
+        } else if (result instanceof CanvasOperation) {
             Map params = null
 
             // Support:
@@ -67,6 +89,9 @@ class CanvasOperationFactory extends AbstractFXBeanFactory {
 
             if (params != null && !params.isEmpty()) {
                 result.initParams(params)
+                if (params.values().any { it instanceof BindingHolder }) {
+                    return new BoundOperation(operation: result, params: params)
+                }
             }
         }
 

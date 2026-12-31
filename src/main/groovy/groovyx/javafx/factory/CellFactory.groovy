@@ -45,7 +45,7 @@ class CellFactory extends AbstractNodeFactory {
 
     public boolean onNodeChildren(FactoryBuilderSupport builder, Object node, Closure childContent) {
         node.closure = childContent;
-        return true;
+        return false; // the closure is the callback: keep it, do not run it as builder content
     }
 
 }

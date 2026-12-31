@@ -19,24 +19,16 @@ GroovyFX.start { primaryStage ->
                 separator()
 
                 label("GBP (default):")
-                currencyField(currencyCode: "GBP", locale: Locale.UK) { cf ->
-                    cf.setTypedValue(new BigDecimal("1234.50"))
-                }
+                currencyField(1234.50, currencyCode: "GBP", locale: Locale.UK)
 
                 label("USD:")
-                currencyField(currencyCode: "USD", locale: Locale.US) { cf ->
-                    cf.setTypedValue(new BigDecimal("9876.00"))
-                }
+                currencyField(9876.00, currencyCode: "USD", locale: Locale.US)
 
                 label("EUR:")
-                currencyField(currencyCode: "EUR", locale: Locale.GERMANY) { cf ->
-                    cf.setTypedValue(new BigDecimal("500.00"))
-                }
+                currencyField(500.00, currencyCode: "EUR", locale: Locale.GERMANY)
 
                 label("No symbol (showSymbol=false):")
-                currencyField(currencyCode: "USD", showSymbol: false) { cf ->
-                    cf.setTypedValue(new BigDecimal("42.00"))
-                }
+                currencyField(42.00, currencyCode: "USD", showSymbol: false)
             }
         }
     }

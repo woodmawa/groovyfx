@@ -1,14 +1,18 @@
 package groovyx.javafx.factory
 
 import groovy.transform.CompileStatic
-import groovy.util.AbstractFactory
+import groovy.util.FactoryBuilderSupport
 import javafx.scene.Group
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.layout.Pane
 
 @CompileStatic
-class ExistingNodeFactory extends AbstractFactory {
+class ExistingNodeFactory extends AbstractNodeFactory {
+
+    ExistingNodeFactory() {
+        super(Node)
+    }
 
     @Override
     Object newInstance(FactoryBuilderSupport builder, Object name, Object value, Map attributes) {
@@ -49,7 +53,4 @@ class ExistingNodeFactory extends AbstractFactory {
         // fallback: let normal mechanisms try
         super.setChild(builder, parent, child)
     }
-
-    @Override
-    boolean isLeaf() { true }
 }

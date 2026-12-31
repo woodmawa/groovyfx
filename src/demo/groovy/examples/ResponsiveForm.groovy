@@ -3,7 +3,6 @@
  */
 package examples
 
-
 import static groovyx.javafx.GroovyFX.start
 import javafx.scene.paint.Color
 
@@ -11,7 +10,6 @@ import javafx.scene.paint.Color
  * Responsive Form Example
  * Demonstrates: FormLayout, Validation, ToggleSwitch, ResponsivePane, and Toasts.
  */
-
 start {
     stage(title: 'GroovyFX User Profile', width: 500, height: 650, show: true) {
         scene(fill: Color.WHITE) {
@@ -23,19 +21,28 @@ start {
 
                 responsivePane(breakpoint: 400, hgrow: 'ALWAYS') {
                     // This section will stack on narrow windows
-                    formLayout(responsive: true, hgrow: 'ALWAYS') {
-                        textField(label: 'First Name', text: 'John', validate: { it.isEmpty() ? 'Cannot be empty' : null })
-                        textField(label: 'Last Name', text: 'Doe', validate: { it.isEmpty() ? 'Cannot be empty' : null })
-                        textField(label: 'Email', text: 'john.doe@example.com', validate: { it.contains('@') ? null : 'Invalid email' })
-                        
-                        hbox(label: 'Newsletter') {
-                            toggleSwitch(id: 'newsToggle', selected: true)
-                            label(' Subscribe to weekly updates')
+                    formLayout(responsive: true) {
+                        field(label: 'First Name', validate: { it ? null : 'Cannot be empty' }) {
+                            textField(text: 'John')
                         }
-
-                        colorPicker(label: 'Theme Color', value: Color.DODGERBLUE)
-                        
-                        passwordField(label: 'Secret Key', validate: { it.length() < 8 ? 'Min 8 characters' : null })
+                        field(label: 'Last Name', validate: { it ? null : 'Cannot be empty' }) {
+                            textField(text: 'Doe')
+                        }
+                        field(label: 'Email', validate: { it?.contains('@') ? null : 'Invalid email' }) {
+                            textField(text: 'john.doe@example.com')
+                        }
+                        field(label: 'Newsletter') {
+                            hbox {
+                                toggleSwitch(id: 'newsToggle', selected: true)
+                                label(' Subscribe to weekly updates')
+                            }
+                        }
+                        field(label: 'Theme Color') {
+                            colorPicker(value: Color.DODGERBLUE)
+                        }
+                        field(label: 'Secret Key', validate: { (it ?: '').length() < 8 ? 'Min 8 characters' : null }) {
+                            passwordField()
+                        }
                     }
                 }
 

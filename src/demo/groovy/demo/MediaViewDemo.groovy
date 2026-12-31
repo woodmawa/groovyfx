@@ -23,7 +23,7 @@ import static groovyx.javafx.GroovyFX.start
 
 
 start {
-    final videoURL = "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v"
+    final videoURL = "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4"
 
 
     stage(title: "GroovyFX MediaView Demo", visible: true) {

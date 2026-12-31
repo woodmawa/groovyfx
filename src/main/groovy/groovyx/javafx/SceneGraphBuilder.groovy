@@ -228,12 +228,13 @@ class SceneGraphBuilder extends FactoryBuilderSupport
 
     /**
      * Compatibility API.
-     * Run this closure in the builder.
+     * Run this closure in the builder. A closure that takes a parameter receives the primary stage
+     * (null when the builder was created without one).
      */
     Object build(@DelegatesTo(value = SceneGraphBuilder, strategy = Closure.DELEGATE_FIRST) Closure c) {
         c = c.rehydrate(this, c.owner, c.thisObject)
         c.resolveStrategy = Closure.DELEGATE_FIRST
-        return c.call()
+        return c.maximumNumberOfParameters > 0 ? c.call(getPrimaryStage()) : c.call()
     }
 
     // ---- Common named constants / shortcuts ----

@@ -20,6 +20,7 @@ package demo.structure
 import groovyx.javafx.SceneGraphBuilder
 import groovyx.javafx.beans.FXBindable
 import javafx.event.EventHandler
+import structure.DemoStyle
 
 import static groovyx.javafx.GroovyFX.start
 import static javafx.geometry.HPos.RIGHT

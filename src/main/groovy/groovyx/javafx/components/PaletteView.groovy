@@ -47,7 +47,7 @@ class PaletteView extends BorderPane {
     final ObjectProperty<Mode> modeProperty = new SimpleObjectProperty<>(Mode.CREATE)
     final ObjectProperty<PaletteModel> modelProperty = new SimpleObjectProperty<>(null)
 
-    /** Rendering strategy — set before first display. */
+    /** Rendering strategy — can be changed at any time; the view is rebuilt. */
     RenderStrategy renderStrategy = RenderStrategy.TREE_VIEW
 
     /** Fires on single selection of a leaf item (TREE_VIEW strategy). */
@@ -72,6 +72,15 @@ class PaletteView extends BorderPane {
 
     void setModel(PaletteModel model) { modelProperty.set(model) }
     PaletteModel getModel() { modelProperty.get() }
+
+    void setRenderStrategy(RenderStrategy strategy) {
+        if (strategy == null || strategy == renderStrategy) return
+        renderStrategy = strategy
+        setTop(null)
+        setLeft(null)
+        buildUI()
+        rebuildContent(getModel())
+    }
 
     Mode getMode() { modeProperty.get() }
     void setMode(Mode m) { modeProperty.set(m) }
@@ -134,11 +143,7 @@ class PaletteView extends BorderPane {
         exploreBtn.setOnAction { modeProperty.set(Mode.EXPLORE) }
 
         modelProperty.addListener({ ObservableValue obs, oldV, newV ->
-            if (renderStrategy == RenderStrategy.TITLED_PANE) {
-                rebuildTitledPanes(newV)
-            } else {
-                rebuildTree(newV)
-            }
+            rebuildContent(newV)
         } as ChangeListener<PaletteModel>)
 
         if (renderStrategy == RenderStrategy.TREE_VIEW) {
@@ -160,6 +165,14 @@ class PaletteView extends BorderPane {
                 if (item?.value instanceof PaletteItem) onItemActivated?.call(item.value)
                 evt.consume()
             }
+        }
+    }
+
+    private void rebuildContent(PaletteModel model) {
+        if (renderStrategy == RenderStrategy.TITLED_PANE) {
+            rebuildTitledPanes(model)
+        } else {
+            rebuildTree(model)
         }
     }
 

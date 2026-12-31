@@ -23,7 +23,7 @@ GroovyFX.start { primaryStage ->
                 log = textArea(promptText: "Shortcut events appear here...",
                                prefRowCount: 8, editable: false)
 
-                button("Clear Log") { log.clear() }
+                button("Clear Log", onAction: { log.clear() })
             }
 
             // Register shortcuts after scene is assigned to stage
