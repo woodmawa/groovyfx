@@ -10,13 +10,13 @@ GroovyFX.start {
             scene {
                 borderPane {
                     center {
-                        checkTreeView {
-                            checkTreeItem('All Files') {
-                                checkTreeItem('src') {
+                        checkTreeView(id: 'files') {
+                            checkTreeItem('All Files', expanded: true) {
+                                checkTreeItem('src', expanded: true) {
                                     checkTreeItem('main')
                                     checkTreeItem('test')
                                 }
-                                checkTreeItem('docs') {
+                                checkTreeItem('docs', expanded: true) {
                                     checkTreeItem('api')
                                     checkTreeItem('guides')
                                 }
@@ -25,11 +25,11 @@ GroovyFX.start {
                         }
                     }
                     bottom {
-                        button('Show Checked', style: '-fx-padding: 8 16;') {
-                            onAction { e ->
-                                // In a real app you'd wire to the CheckTreeView reference
-                                println 'Click the checkboxes then press this button'
-                            }
+                        hbox(spacing: 10, padding: 10, alignment: 'CENTER_LEFT') {
+                            button('Show Checked', id: 'show', onAction: {
+                                result.text = files.checkedItems.join(', ') ?: 'nothing checked'
+                            })
+                            label('Tick some boxes, then press the button', id: 'result')
                         }
                     }
                 }

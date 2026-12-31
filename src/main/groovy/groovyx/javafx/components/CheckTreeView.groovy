@@ -17,6 +17,7 @@
  */
 package groovyx.javafx.components
 
+import javafx.beans.value.ChangeListener
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import javafx.scene.control.CheckBox
@@ -64,13 +65,34 @@ class CheckTreeView<T> extends TreeView<T> {
     // --- Inner cell class ---
     static class CheckTreeCell<T> extends TreeCell<T> {
         private final CheckBox checkBox = new CheckBox()
+        // Listens rather than binds: CheckBox.fire() sets both properties itself, and a bound property refuses that
+        private final ChangeListener<Boolean> itemListener = { obs, old, now -> showState() } as ChangeListener<Boolean>
+        private CheckTreeItem<T> shownItem
 
         CheckTreeCell() {
             checkBox.onAction = { e ->
-                TreeItem<T> item = treeItem
-                if (item instanceof CheckTreeItem) {
-                    ((CheckTreeItem<T>) item).setChecked(checkBox.selected)
-                }
+                shownItem?.setChecked(checkBox.selected)
+                showState()
+            }
+        }
+
+        private void showState() {
+            if (shownItem == null) return
+            checkBox.selected = shownItem.isChecked()
+            checkBox.indeterminate = shownItem.isIndeterminate()
+        }
+
+        private void show(CheckTreeItem<T> item) {
+            if (shownItem.is(item)) return
+            if (shownItem != null) {
+                shownItem.checkedProperty().removeListener(itemListener)
+                shownItem.indeterminateProperty().removeListener(itemListener)
+            }
+            shownItem = item
+            if (shownItem != null) {
+                shownItem.checkedProperty().addListener(itemListener)
+                shownItem.indeterminateProperty().addListener(itemListener)
+                showState()
             }
         }
 
@@ -78,6 +100,7 @@ class CheckTreeView<T> extends TreeView<T> {
         protected void updateItem(T item, boolean empty) {
             super.updateItem(item, empty)
             if (empty || item == null) {
+                show(null)
                 text = null
                 graphic = null
                 return
@@ -85,12 +108,11 @@ class CheckTreeView<T> extends TreeView<T> {
             text = item.toString()
             TreeItem<T> treeItem = getTreeItem()
             if (treeItem instanceof CheckTreeItem) {
-                CheckTreeItem<T> cti = (CheckTreeItem<T>) treeItem
-                checkBox.selectedProperty().unbind()
-                checkBox.indeterminateProperty().unbind()
-                checkBox.selectedProperty().bind(cti.checkedProperty())
-                checkBox.indeterminateProperty().bind(cti.indeterminateProperty())
+                show((CheckTreeItem<T>) treeItem)
                 graphic = checkBox
+            } else {
+                show(null)
+                graphic = null
             }
         }
     }

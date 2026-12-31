@@ -24,12 +24,15 @@ import javafx.beans.property.SimpleIntegerProperty
 import javafx.css.PseudoClass
 import javafx.scene.control.TextField
 
+import java.math.RoundingMode
+
 /**
  * A text field that accepts only numeric input, with optional min/max bounds and
  * configurable decimal places.
  *
- * Applies the {@code :invalid} CSS pseudo-class when the text cannot be parsed or
- * is outside [min, max].
+ * Applies the {@code :invalid} CSS pseudo-class when the text cannot be parsed, is
+ * outside [min, max] or has more than {@code decimalPlaces} decimals. A value set in
+ * code is rounded to {@code decimalPlaces} instead; a negative setting means no limit.
  *
  * Style class: {@code groovyfx-number-field}
  */
@@ -46,23 +49,46 @@ class NumberField extends TextField {
         styleClass.add('groovyfx-number-field')
         setText('0')
         textProperty().addListener { obs, oldVal, newVal -> validate(newVal) }
+        [min, max, decimalPlaces].each { limit ->
+            limit.addListener { obs, oldVal, newVal -> validate(getText()) }
+        }
+        value.addListener { obs, oldVal, newVal ->
+            // set through the property (e.g. a binding) rather than by typing
+            if (parse(getText())?.doubleValue() != newVal) setText(plainText(newVal as double))
+        }
     }
 
-    private void validate(String text) {
+    protected void validate(String text) {
+        BigDecimal number = parse(text)
+        boolean valid = number != null && number >= getMin() && number <= getMax() && fits(number)
+        pseudoClassStateChanged(INVALID, !valid)
+        if (valid) value.set(number.doubleValue())
+    }
+
+    /** The number the text stands for, or null when it isn't one. */
+    protected BigDecimal parse(String text) {
         try {
-            double d = Double.parseDouble(text)
-            boolean inRange = d >= getMin() && d <= getMax()
-            pseudoClassStateChanged(INVALID, !inRange)
-            if (inRange) value.set(d)
+            return new BigDecimal(text?.trim() ?: '')
         } catch (NumberFormatException ignored) {
-            pseudoClassStateChanged(INVALID, true)
+            return null
         }
+    }
+
+    private boolean fits(BigDecimal number) {
+        getDecimalPlaces() < 0 || number.stripTrailingZeros().scale() <= getDecimalPlaces()
+    }
+
+    private String plainText(double v) {
+        if (Double.isNaN(v) || Double.isInfinite(v)) return String.valueOf(v)
+        BigDecimal number = BigDecimal.valueOf(v)
+        (fits(number) ? number : number.setScale(getDecimalPlaces(), RoundingMode.HALF_UP)).toPlainString()
     }
 
     double getValue() { value.get() }
     void setValue(double v) {
-        value.set(v)
-        setText(String.valueOf(v))
+        String shown = plainText(v)
+        value.set(Double.parseDouble(shown))
+        setText(shown)
     }
     DoubleProperty valueProperty() { value }
 

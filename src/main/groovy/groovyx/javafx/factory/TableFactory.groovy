@@ -200,9 +200,22 @@ class EnumEditingCell extends TableCell implements ChangeListener {
     }
 }
 
+/** Reads a column's property from the row, which may be a bean or a Map. */
+class RowPropertyValueFactory extends PropertyValueFactory {
+    RowPropertyValueFactory(String property) { super(property) }
+
+    @Override
+    ObservableValue call(TableColumn.CellDataFeatures param) {
+        def row = param.value
+        if (!(row instanceof Map)) return super.call(param)
+        def cell = row[getProperty()]
+        cell instanceof ObservableValue ? cell : new javafx.beans.property.SimpleObjectProperty(cell)
+    }
+}
+
 // creates a mapping between two different types of ObservableValues
 // For example String and Date
-class ConverterPropertyValueFactory extends PropertyValueFactory implements ChangeListener {
+class ConverterPropertyValueFactory extends RowPropertyValueFactory implements ChangeListener {
     public Closure converter;
     private StringProperty destination;
     
@@ -306,7 +319,7 @@ class TableFactory extends AbstractNodeFactory {
                 if(converter != null) {
                     node.cellValueFactory  = new ConverterPropertyValueFactory(property, converter)
                 }else {
-                    node.cellValueFactory = new PropertyValueFactory(property);
+                    node.cellValueFactory = new RowPropertyValueFactory(property);
                 }
             }
             

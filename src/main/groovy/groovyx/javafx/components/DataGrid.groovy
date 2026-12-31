@@ -49,9 +49,9 @@ import javafx.scene.layout.BorderPane
  */
 class DataGrid<T> extends BorderPane {
 
-    private final ObservableList<T> sourceItems = FXCollections.observableArrayList()
-    private final FilteredList<T> filteredItems
-    private final SortedList<T> sortedItems
+    private ObservableList<T> sourceItems
+    private FilteredList<T> filteredItems
+    private SortedList<T> sortedItems
     final TableView<T> tableView
 
     private final StringProperty filterText = new SimpleStringProperty(this, 'filterText', '')
@@ -63,17 +63,15 @@ class DataGrid<T> extends BorderPane {
 
     private final ObservableList<T> pageItems = FXCollections.observableArrayList()
     private Pagination paginationControl
+    private final ListChangeListener<T> pageRefresher = { ListChangeListener.Change c -> updatePage() } as ListChangeListener<T>
 
     DataGrid() {
         setAccessibleRole(AccessibleRole.PARENT)
         styleClass.add('groovyfx-data-grid')
 
-        filteredItems = new FilteredList<>(sourceItems)
-        sortedItems = new SortedList<>(filteredItems)
-
-        tableView = new TableView<>(sortedItems)
+        tableView = new TableView<>()
         tableView.columnResizePolicy = TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
-        sortedItems.comparatorProperty().bind(tableView.comparatorProperty())
+        useSource(FXCollections.observableArrayList())
         center = tableView
 
         filterText.addListener { obs, old, newVal ->
@@ -97,6 +95,26 @@ class DataGrid<T> extends BorderPane {
         }
     }
 
+    /** Filter and sort over the given list itself, so later changes to it show in the grid. */
+    private void useSource(ObservableList<T> items) {
+        def predicate = filteredItems?.getPredicate()
+        if (sortedItems != null) {
+            sortedItems.removeListener(pageRefresher)
+            sortedItems.comparatorProperty().unbind()
+        }
+        sourceItems = items
+        filteredItems = new FilteredList<>(items)
+        filteredItems.setPredicate(predicate)
+        sortedItems = new SortedList<>(filteredItems)
+        sortedItems.comparatorProperty().bind(tableView.comparatorProperty())
+        if (getPaginated()) {
+            sortedItems.addListener(pageRefresher)
+            updatePage()
+        } else {
+            tableView.setItems(sortedItems)
+        }
+    }
+
     private void applyFilter(String text) {
         if (!text) {
             filteredItems.setPredicate(null)
@@ -110,20 +128,19 @@ class DataGrid<T> extends BorderPane {
     }
 
     private void enablePagination() {
-        sortedItems.comparatorProperty().unbind()
         tableView.setItems(pageItems)
-        sortedItems.comparatorProperty().bind(tableView.comparatorProperty())
 
         paginationControl = new Pagination()
         paginationControl.currentPageIndex = 0
         paginationControl.currentPageIndexProperty().addListener { obs, old, newVal -> updatePage() }
-        sortedItems.addListener({ ListChangeListener.Change c -> updatePage() } as ListChangeListener)
+        sortedItems.addListener(pageRefresher)
 
         bottom = paginationControl
         updatePage()
     }
 
     private void disablePagination() {
+        sortedItems.removeListener(pageRefresher)
         tableView.setItems(sortedItems)
         bottom = null
         paginationControl = null
@@ -131,21 +148,25 @@ class DataGrid<T> extends BorderPane {
     }
 
     private void updatePage() {
-        int page = paginationControl ? paginationControl.currentPageIndex : 0
-        int ps = getPageSize()
+        int ps = Math.max(1, getPageSize())
+        int lastPage = Math.max(0, (int) Math.ceil(sortedItems.size() / (double) ps) - 1)
+        int page = paginationControl ? Math.min(paginationControl.currentPageIndex, lastPage) : 0
         int fromIndex = page * ps
         int toIndex = Math.min(fromIndex + ps, sortedItems.size())
         pageItems.setAll(fromIndex < sortedItems.size() ? sortedItems.subList(fromIndex, toIndex) : [])
         if (paginationControl) {
-            int count = (int) Math.ceil(sortedItems.size() / (double) ps)
-            paginationControl.pageCount = Math.max(1, count)
+            paginationControl.pageCount = lastPage + 1
+            if (paginationControl.currentPageIndex != page) paginationControl.currentPageIndex = page
         }
     }
 
-    /** Set the backing data. */
-    void setItems(ObservableList<T> items) {
-        sourceItems.setAll(items)
-        if (getPaginated()) updatePage()
+    /**
+     * Set the backing data. An {@code ObservableList} is used as it is, so the grid follows later
+     * changes to it; any other collection is copied.
+     */
+    void setItems(Collection<T> items) {
+        useSource(items instanceof ObservableList ? (ObservableList<T>) items
+                                                  : FXCollections.observableArrayList(items ?: []))
     }
 
     ObservableList<T> getItems() { sourceItems }

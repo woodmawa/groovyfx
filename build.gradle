@@ -327,6 +327,35 @@ tasks.register('ResponsiveForm', JavaExec) {
 }
 
 /**
+ * Runs any demo by name:
+ *   gradlew runDemo -Pdemo=CardDemo
+ * With -Psnapshots=<dir> it saves a picture of each window and closes the demo, and takes several
+ * comma separated names. "-Pfire=Caption" presses buttons first, -Pdelay=<ms> waits before the picture.
+ */
+def demoNames = (findProperty('demo') ?: 'HelloWorldDemo').toString().tokenize(',')*.trim()
+def demoRuns = demoNames.withIndex().collect { demoName, index ->
+    tasks.register("runDemo${index + 1}", JavaExec) {
+        description = "Runs ${demoName}"
+        dependsOn tasks.named('jar'), tasks.named('demoClasses')
+        modularity.inferModulePath = true
+        mainClass.set('demo.support.DemoRunner')
+        classpath = demoRunClasspath()
+        args demoName
+        if (findProperty('snapshots')) {
+            systemProperty 'demo.snapshots', file(findProperty('snapshots'))
+            systemProperty 'demo.fire', findProperty('fire') ?: ''
+            systemProperty 'demo.delay', findProperty('delay') ?: 1500
+            ignoreExitValue = demoNames.size() > 1   // one broken demo should not hide the rest
+        }
+    }
+}
+tasks.register('runDemo') {
+    group = 'Examples'
+    description = 'Runs the demos named by -Pdemo, optionally saving pictures with -Psnapshots'
+    dependsOn demoRuns
+}
+
+/**
  * IDEA integration
  * Avoid resolving demoImplementation; use resolvable demoCompileClasspath/demoRuntimeClasspath.
  */

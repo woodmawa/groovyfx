@@ -18,14 +18,14 @@
 package groovyx.javafx.factory
 
 import groovyx.javafx.components.DataGrid
-import javafx.collections.ObservableList
 import javafx.scene.control.TableColumn
 
 /**
  * Factory for the {@link DataGrid} component.
  *
- * Supported attributes: {@code items} (ObservableList), {@code filterText}.
- * DSL children: {@code TableColumn} instances.
+ * Supported attributes: {@code items} (an ObservableList is followed live, any other collection is
+ * copied), {@code filterText} and the grid's own properties such as {@code paginated}.
+ * DSL children: {@code tableColumn}.
  */
 class DataGridFactory extends AbstractNodeFactory {
 
@@ -38,8 +38,10 @@ class DataGridFactory extends AbstractNodeFactory {
         DataGrid grid = new DataGrid()
         if (attributes.containsKey('items')) {
             def items = attributes.remove('items')
-            if (items instanceof ObservableList) {
+            if (items instanceof Collection) {
                 grid.setItems(items)
+            } else if (items != null) {
+                throw new IllegalArgumentException("dataGrid items must be a collection, got: ${items.getClass().name}")
             }
         }
         if (attributes.containsKey('filterText')) {

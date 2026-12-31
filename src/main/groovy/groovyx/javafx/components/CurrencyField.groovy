@@ -53,7 +53,8 @@ class CurrencyField extends NumberField {
     private final BooleanProperty showSymbol = new SimpleBooleanProperty(this, 'showSymbol', true)
     private final ObjectProperty<BigDecimal> typedValue = new SimpleObjectProperty<>(this, 'typedValue', BigDecimal.ZERO)
 
-    private boolean internalUpdate = false
+    /** The last text this field formatted for display, e.g. {@code £1,234.56}. */
+    private String formattedText
 
     CurrencyField() {
         setAccessibleRole(AccessibleRole.TEXT_FIELD)
@@ -64,11 +65,14 @@ class CurrencyField extends NumberField {
                 formatDisplay()
             } else {
                 // Show raw numeric value for editing
-                internalUpdate = true
                 setText(getTypedValue().toPlainString())
-                internalUpdate = false
             }
         }
+    }
+
+    @Override
+    protected BigDecimal parse(String text) {
+        text != null && text == formattedText ? getTypedValue() : super.parse(text)
     }
 
     private void formatDisplay() {
@@ -78,9 +82,8 @@ class CurrencyField extends NumberField {
             if (getShowSymbol()) {
                 NumberFormat fmt = NumberFormat.getCurrencyInstance(getLocale())
                 fmt.currency = Currency.getInstance(getCurrencyCode())
-                internalUpdate = true
-                setText(fmt.format(val))
-                internalUpdate = false
+                formattedText = fmt.format(val)
+                setText(formattedText)
             }
         } catch (Exception ignored) {
             // leave display unchanged on parse error

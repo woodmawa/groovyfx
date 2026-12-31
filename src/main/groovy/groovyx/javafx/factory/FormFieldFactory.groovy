@@ -72,21 +72,9 @@ class FormFieldFactory extends AbstractFXBeanFactory {
             errorLabel.text = err ?: ""
         }
 
-        // Wire validation
-        if (control.metaClass.respondsTo(control, "textProperty")) {
-            control.textProperty().addListener({ obs, oldV, newV -> updateError(newV) } as javafx.beans.value.ChangeListener)
-            if (control.metaClass.respondsTo(control, "getText")) updateError(control.text)
-            else updateError(null)
-        } else if (control.metaClass.respondsTo(control, "valueProperty")) {
-            control.valueProperty().addListener({ obs, oldV, newV -> updateError(newV) } as javafx.beans.value.ChangeListener)
-            if (control.metaClass.respondsTo(control, "getValue")) updateError(control.value)
-            else updateError(null)
-        } else if (control.metaClass.respondsTo(control, "selectedProperty")) {
-            control.selectedProperty().addListener({ obs, oldV, newV -> updateError(newV) } as javafx.beans.value.ChangeListener)
-            if (control.metaClass.respondsTo(control, "isSelected")) updateError(control.selected)
-            else updateError(null)
-        } else {
-            updateError(null)
-        }
+        // Wire validation to whatever the user edits in this control
+        def edited = FormField.observableFor(control)
+        edited?.addListener({ obs, oldV, newV -> updateError(newV) } as javafx.beans.value.ChangeListener)
+        updateError(edited?.value)
     }
 }
