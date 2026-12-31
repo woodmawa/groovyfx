@@ -84,7 +84,7 @@ Rationale:
 
 ---
 
-## Changes since 1.3.0
+## Changes from 1.3.0 to 1.4.0
 
 - `scene { }` adds the library's default stylesheet, ahead of your own. Use
   `scene(defaultStylesheet: false)` to keep a scene as it was.

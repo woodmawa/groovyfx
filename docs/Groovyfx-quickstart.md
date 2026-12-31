@@ -60,7 +60,7 @@ dependencies {
     implementation platform("org.apache.groovy:groovy-bom:6.0.2")
     implementation "org.apache.groovy:groovy"
 
-    implementation "io.github.woodmawa:groovyfx:1.3.0"
+    implementation "io.github.woodmawa:groovyfx:1.4.0"
 }
 
 application {

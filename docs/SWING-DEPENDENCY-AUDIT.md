@@ -2,7 +2,7 @@
 
 **Date audited:** 2026-03-09  
 **Version:** 1.1.0  
-**Status:** TRACKED — still present in v1.3.0
+**Status:** TRACKED — still present in v1.4.0
 
 > **Correction, 2026-12-31 (v1.3.0, Groovy 6.0.2):** the audit below is wrong about where
 > `FactoryBuilderSupport` lives. It is `groovy.util.FactoryBuilderSupport` in the core `groovy`

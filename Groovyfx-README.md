@@ -23,7 +23,7 @@ Comprehensive documentation is available in the `src/docs/asciidoc` directory an
 
 ## Status
 
-**Current version:** `1.3.0`
+**Current version:** `1.4.0`
 **Latest tested stack:**
 - Java 27
 - Groovy 6.0.2
@@ -185,7 +185,7 @@ See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 
 ## Roadmap
 
-### Done since v1.3.0 (not yet released)
+### Completed (v1.4.0)
 - Default stylesheet for the components, light and dark, built on `-gfx-*` colours an application can override
 - One Action type shared by buttons, menus, the ribbon and the keyboard shortcut registry
 - `UndoManager` — undo and redo history, with ready-made Undo and Redo actions
