@@ -86,7 +86,8 @@ class Icon extends StackPane {
             "stroke": "M4 13L14 3l4 4L8 17H4z M3 19h18v3h-18z",
             "copy": "M8 7h12v14h-12z M10 9v10h8v-10z M4 3h11v2h-9v12h-2z",
             "paste": "M5 4h4v-2h6v2h4v17h-14z M7 6v13h10v-13h-2v2h-6v-2z",
-            "note": "M4 3h12l4 4v14h-16z M6 5v14h12v-10h-4v-4z"
+            "note": "M4 3h12l4 4v14h-16z M6 5v14h12v-10h-4v-4z",
+            "pin": "M8 2h8v2h-1v6l3 3v2h-5v7h-2v-7h-5v-2l3 -3v-6h-1z"
     ].asImmutable()
 
     /** The names that can be used instead of SVG path data. */

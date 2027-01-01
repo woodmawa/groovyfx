@@ -100,7 +100,27 @@
 .palette-item { -fx-background-color: transparent; -fx-text-fill: -gfx-text; }
 .palette-strip { -fx-padding: 3 6 3 6; -fx-spacing: 2; }
 .palette-strip .palette-item { -fx-padding: 4 6 4 6; }
-.palette-related { -fx-padding: 0 0 0 16; }
+.palette-view { -fx-spacing: 0; }
+.palette-group > .title { -fx-background-color: -gfx-border, -gfx-surface-alt; -fx-background-insets: 0, 0 0 1 0; -fx-background-radius: 0; -fx-padding: 4 6 4 6; }
+.palette-group:focused > .title { -fx-background-color: -gfx-accent, -gfx-surface-alt; -fx-background-insets: 0, 1; }
+.palette-group > .content { -fx-background-color: -gfx-surface; -fx-border-color: transparent transparent -gfx-border transparent; }
+.palette-group-content { -fx-padding: 3 2 3 2; }
+.palette-group-name { -fx-text-fill: -gfx-text; }
+/* With an icon of its own a header needs no triangle */
+.palette-group-with-icon > .title > .arrow-button { -fx-padding: 0; }
+.palette-group-with-icon > .title > .arrow-button > .arrow { -fx-padding: 0; -fx-shape: null; -fx-background-color: transparent; }
+.palette-pin { -fx-background-color: transparent; -fx-padding: 2; }
+.palette-pin .icon-shape { -fx-fill: -gfx-text-muted; }
+.palette-pin:hover { -fx-background-color: -gfx-border; }
+.palette-pin:selected .icon-shape { -fx-fill: -gfx-accent; }
+.palette-pin:focus-visible { -fx-background-color: -gfx-accent, -gfx-surface; -fx-background-insets: 0, 1; }
+.palette-expand, .palette-expand-gap { -fx-min-width: 17; -fx-pref-width: 17; -fx-padding: 2; }
+.palette-drop-down { -fx-background-color: transparent; -fx-padding: 0; }
+.palette-drop-down:hover, .palette-drop-down:showing { -fx-background-color: -gfx-border; }
+.palette-drop-down:focus-visible { -fx-background-color: -gfx-accent, -gfx-surface; -fx-background-insets: 0, 1; }
+.palette-drop-down > .label { -fx-padding: 0; }
+.palette-drop-down > .arrow-button { -fx-padding: 4 5 4 3; }
+.palette-related { -fx-padding: 0 0 0 17; -fx-background-color: -gfx-surface-alt; }
 .palette-item:hover { -fx-background-color: -gfx-surface-alt; }
 .palette-item:armed { -fx-background-color: -gfx-border; }
 .palette-expand { -fx-background-color: transparent; }
@@ -113,8 +133,8 @@
 /* Closed, with the selected tool inside */
 .palette-item:holds-selected { -fx-text-fill: -gfx-accent; -fx-font-weight: bold; -fx-background-color: linear-gradient(from 0px 0px to 3px 0px, -gfx-accent 99%, transparent 100%); -fx-background-insets: 0; -fx-background-radius: 0; }
 .palette-item:holds-selected .icon-shape { -fx-fill: -gfx-accent; }
-.palette-group:holds-selected > .title { -fx-background-color: -fx-box-border, -fx-inner-border, -fx-body-color, linear-gradient(from 0px 0px to 3px 0px, -gfx-accent 99%, transparent 100%); -fx-background-insets: 0, 1, 2, 0; -fx-background-radius: 0; }
-.palette-group:holds-selected > .title > .text { -fx-fill: -gfx-accent; -fx-font-weight: bold; }
+.palette-group:holds-selected .palette-group-name { -fx-text-fill: -gfx-accent; -fx-font-weight: bold; }
+.palette-group:holds-selected .palette-group-name .icon-shape { -fx-fill: -gfx-accent; }
 
 /* ---- Notification ---- */
 .groovyfx-notification {

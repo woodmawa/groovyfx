@@ -9,6 +9,7 @@ import groovyx.javafx.components.PaletteView
 import groovyx.javafx.components.palette.PaletteGroup
 import groovyx.javafx.components.palette.PaletteItem
 import groovyx.javafx.components.palette.PaletteModel
+import groovyx.javafx.test.FxTestSupport
 import spock.lang.Specification
 
 class PaletteViewSpec extends Specification {
@@ -90,7 +91,7 @@ class PaletteViewSpec extends Specification {
             new PaletteItem(id: "dashed", label: "Dashed line"), new PaletteItem(id: "arrow", label: "Arrow")])
         when:
         def box = pv.buildRelatedTools(item)
-        def (main, arrow) = box.children[0].children
+        def (arrow, main) = box.children[0].children
         def related = box.children[1]
         then: !related.visible && !related.managed
         when:
@@ -161,14 +162,13 @@ class PaletteViewSpec extends Specification {
         def (shapes, lines) = pv.titledPaneContainer.children
         def marked = { node -> node.pseudoClassStates*.pseudoClassName.contains("holds-selected") }
         def box = pv.itemButtons.values().find { it.text == "Box" }
-        def arrow = box.parent.children[1]
+        def arrow = box.parent.children[0]
 
         when: pv.selectedTool = pv.model.groups[0].items[0].items[0]
         then: marked(box) && !marked(shapes)
         when: arrow.fire()
         then: !marked(box)
         when:
-        shapes.animated = false
         shapes.expanded = false
         then: marked(shapes) && !marked(lines)
         when: pv.selectedTool = null
@@ -194,6 +194,96 @@ class PaletteViewSpec extends Specification {
         when: zoomIn.fire()
         then: zoomed == 1
         where: strategy << PaletteView.RenderStrategy.values()
+    }
+
+    static PaletteView sections(Map options = [:]) {
+        def settings = options.findAll { it.key != 'pinned' }
+        new PaletteView([renderStrategy: PaletteView.RenderStrategy.TITLED_PANE] + settings + [model: new PaletteModel(groups: ['One', 'Two', 'Three'].collect {
+            new PaletteGroup(label: it, pinned: it in options.pinned, items: [new PaletteItem(id: it, label: it)])
+        })])
+    }
+    static List opened(PaletteView pv) { pv.sections.findAll { it.value.expanded }*.key*.label }
+    static pinOf(PaletteView pv, String label) {
+        pv.sections.find { it.key.label == label }.value.graphic.children.last().children[0]
+    }
+    static toggle(PaletteView pv, String label) { def p = pv.sections.find { it.key.label == label }.value; p.expanded = !p.expanded }
+
+    def "opening a section closes the others, apart from pinned ones"() {
+        given: def pv = sections()
+        expect: opened(pv) == ['One']
+        when: toggle(pv, 'Two')
+        then: opened(pv) == ['Two']
+        !pinOf(pv, 'One').visible && pinOf(pv, 'Two').visible
+        when:
+        pinOf(pv, 'Two').fire()
+        toggle(pv, 'Three')
+        then: opened(pv) == ['Two', 'Three']
+        when: toggle(pv, 'One')
+        then: opened(pv) == ['One', 'Two']
+        when: "unpinned, it is the one that stays"
+        pinOf(pv, 'Two').fire()
+        then: opened(pv) == ['Two']
+        when: "the open one can be closed too"
+        toggle(pv, 'Two')
+        then: opened(pv) == []
+    }
+
+    def "sections stay as they are with concertina off, and the model keeps what the user did"() {
+        given: def pv = sections(concertina: false)
+        expect: opened(pv) == ['One', 'Two', 'Three'] && !pinOf(pv, 'One').visible
+        when: toggle(pv, 'Two')
+        then: opened(pv) == ['One', 'Three'] && !pv.model.groups[1].expanded
+        when: pv.concertina = true
+        then: opened(pv) == ['One']
+    }
+
+    def "a click on the pin pins the section and doesn't close it"() {
+        given:
+        def pv = sections()
+        FxTestSupport.runFx {
+            new javafx.scene.Scene(pv, 200, 400)
+            pv.applyCss()
+            pv.layout()
+            def pin = pinOf(pv, 'One')
+            [javafx.scene.input.MouseEvent.MOUSE_PRESSED, javafx.scene.input.MouseEvent.MOUSE_RELEASED].each { type ->
+                javafx.event.Event.fireEvent(pin, new javafx.scene.input.MouseEvent(type, 3, 3, 3, 3, javafx.scene.input.MouseButton.PRIMARY, 1,
+                        false, false, false, false, type == javafx.scene.input.MouseEvent.MOUSE_PRESSED, false, false, false, false, true, null))
+            }
+        }
+        expect: pv.model.groups[0].pinned && opened(pv) == ['One']
+    }
+
+    def "Escape puts the tool down while the palette has the focus"() {
+        given: def pv = sections(selectTools: true)
+        when:
+        pv.selectedTool = pv.model.groups[0].items[0]
+        javafx.event.Event.fireEvent(pv, new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, '', '',
+                javafx.scene.input.KeyCode.ESCAPE, false, false, false, false))
+        then: pv.selectedTool == null
+    }
+
+    def "a section pinned in the model starts open"() {
+        expect: opened(sections(pinned: ['Three'])) == ['One', 'Three']
+    }
+
+    def "a strip tool with related tools remembers the one picked last"() {
+        given:
+        def link = new PaletteItem(id: 'link', label: 'Note link', icon: 'line')
+        def note = new PaletteItem(id: 'note', label: 'Note', icon: 'note', items: [link])
+        def model = new PaletteModel(groups: [new PaletteGroup(label: 'Common', items: [note])])
+        def pv = new PaletteView(renderStrategy: PaletteView.RenderStrategy.TITLED_PANE, selectTools: true, stripTools: [note], model: model)
+        def (main, more) = pv.top.items.last().children
+        def lit = { main.pseudoClassStates*.pseudoClassName.contains('selected') }
+
+        expect: more.items*.text == ['Note', 'Note link']
+        when: main.fire()
+        then: pv.selectedTool.is(note) && lit() && highlighted(pv) == ['Note']
+        when: more.items[1].fire()
+        then: pv.selectedTool.is(link) && lit() && main.accessibleText == 'Note link'
+        when: pv.selectedTool = null
+        then: !lit() && main.accessibleText == 'Note link'
+        when: main.fire()
+        then: pv.selectedTool.is(link)
     }
 
     def "without selectTools a click is only a button press"() {
