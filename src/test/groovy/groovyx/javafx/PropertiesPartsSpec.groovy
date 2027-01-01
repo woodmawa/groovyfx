@@ -220,6 +220,9 @@ class PropertiesPartsSpec extends Specification {
         onFx { e.html } == '<p>Hello</p>'
         seen.empty
         onFx { e.lookup('.bottom-toolbar').items*.id.containsAll(['superscript', 'subscript']) }
+        when: "the user came in while the page was still blank, as happens on Windows"
+        onFx { e.begin(); e.before = ''; e.commit() }
+        then: seen.empty
         when: "someone types"
         onFx {
             e.begin()

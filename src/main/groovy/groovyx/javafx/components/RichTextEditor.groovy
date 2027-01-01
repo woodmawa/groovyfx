@@ -64,7 +64,13 @@ class RichTextEditor extends StackPane {
     private void begin() {
         if (editing) return
         editing = true
-        before = current()
+        before = loaded()
+    }
+
+    /** The text as the editor writes it, or null while it still shows the blank page it starts with. */
+    private String loaded() {
+        def now = current()
+        !now && given ? null : now
     }
 
     /** Hand over what has been typed, if anything has. */
@@ -77,7 +83,7 @@ class RichTextEditor extends StackPane {
         } else if (now != null) {
             before = now
         }
-        if (was == null || now == null || now == was) return
+        if (was == null || now == null || now == was || now == given) return
         given = now
         onCommit?.call(now)
     }
@@ -97,8 +103,10 @@ class RichTextEditor extends StackPane {
 
     private void prepare() {
         page?.engine?.loadWorker?.stateProperty()?.addListener({ obs, was, now ->
-            if (now == Worker.State.SUCCEEDED && editing) before = current()
+            if (now == Worker.State.SUCCEEDED && editing) before = loaded()
         } as ChangeListener)
+        // it may have loaded before anyone was listening
+        if (editing && before == null) before = loaded()
     }
 
     /** The editor's own bars are filled the first time it is laid out. */
