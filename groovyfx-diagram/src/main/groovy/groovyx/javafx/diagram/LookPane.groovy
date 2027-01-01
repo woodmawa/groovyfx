@@ -91,7 +91,7 @@ class LookPane extends VBox {
         family.setOnShowing { if (family.items.size() <= 1) family.items.setAll([NORMAL] + (families = families ?: Font.families)) }
         family.setOnAction { change('Font', fontFamily: family.value == NORMAL ? null : family.value) }
         size.id = 'lookSize'
-        size.prefWidth = 86
+        size.prefWidth = 100
         size.items.setAll([NORMAL] + SIZES.collect { number(it) })
         size.setOnAction { change('Font size', fontSize: size.value == NORMAL || size.value == null ? null : size.value as double) }
         bold.id = 'lookBold'
