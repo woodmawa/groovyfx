@@ -17,15 +17,17 @@ class DiagramDslSpec extends DiagramSpec {
                     }
                     diagramShape(id: 'shop', x: 10, y: 20, width: 120, height: 50) { label('Shop') }
                     diagramShape(id: 'bank', x: 300, y: 20, outline: 'ellipse') { label('Bank') }
+                    diagramNote('Cards only', id: 'note', x: 10, y: 300)
                     diagramFrame('alt', id: 'frame', x: 0, y: 0, width: 500, height: 200)
                 }
             }
         }
         def line = made.connectors[0]
         then:
-        made.shapes*.id == ['shop', 'bank', 'frame']
+        made.shapes*.id == ['shop', 'bank', 'note', 'frame']
         at(made.find('shop')) == [10, 20, 120, 50]
         made.find('frame').title == 'alt'
+        made.find('note').text == 'Cards only'
         [line.source.id, line.target.id, line.dashed] == ['shop', 'bank', true]
         line.labels*.text == ['uses', '1']
         line.labels[1].position == 0.9d

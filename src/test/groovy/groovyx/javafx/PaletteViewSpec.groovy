@@ -113,4 +113,84 @@ class PaletteViewSpec extends Specification {
     def "a palette item can show a built-in icon"() {
         expect: new PaletteView().buildItemButton(new PaletteItem(label: "Frame", icon: "frame")).graphic instanceof groovyx.javafx.components.Icon
     }
+
+    static toolbox() {
+        new PaletteModel(groups: [
+            new PaletteGroup(label: "Shapes", items: [
+                new PaletteItem(id: "box", label: "Box", items: [new PaletteItem(id: "oval", label: "Oval")]),
+                new PaletteItem(id: "frame", label: "Frame")]),
+            new PaletteGroup(label: "Lines", items: [new PaletteItem(id: "line", label: "Line")])])
+    }
+
+    static List highlighted(PaletteView pv) {
+        pv.itemButtons.values().findAll { b -> b.pseudoClassStates*.pseudoClassName.contains("selected") }*.text
+    }
+
+    def "a clicked tool is highlighted, on its own, until it is put down"() {
+        given:
+        def pv = new PaletteView(renderStrategy: "TITLED_PANE" as PaletteView.RenderStrategy, selectTools: true, model: toolbox())
+        def activated = []
+        pv.onItemActivated = { activated << it.id }
+        def buttons = pv.itemButtons.values().collectEntries { [it.text, it] }
+
+        expect: "every tool can be picked, nested ones included"
+        buttons.keySet() == ["Box", "Oval", "Frame", "Line"] as Set
+        buttons.every { name, button ->
+            button.fire()
+            highlighted(pv) == [name] && pv.selectedTool.label == name
+        }
+        activated as Set == ["box", "oval", "frame", "line"] as Set
+
+        when: "the tool in hand is clicked again"
+        def inHand = pv.selectedTool.label
+        buttons[inHand].fire()
+        then:
+        pv.selectedTool == null
+        highlighted(pv) == []
+        activated.size() == 4
+
+        when: "the app puts a tool down"
+        buttons.Oval.fire()
+        pv.selectedTool = null
+        then: highlighted(pv) == []
+    }
+
+    def "a closed group, and a closed list of related tools, show that the selected tool is inside"() {
+        given:
+        def pv = new PaletteView(renderStrategy: "TITLED_PANE" as PaletteView.RenderStrategy, selectTools: true, model: toolbox())
+        def (shapes, lines) = pv.titledPaneContainer.children
+        def marked = { node -> node.pseudoClassStates*.pseudoClassName.contains("holds-selected") }
+        def box = pv.itemButtons.values().find { it.text == "Box" }
+        def arrow = box.parent.children[1]
+
+        when: pv.selectedTool = pv.model.groups[0].items[0].items[0]
+        then: marked(box) && !marked(shapes)
+        when: arrow.fire()
+        then: !marked(box)
+        when:
+        shapes.animated = false
+        shapes.expanded = false
+        then: marked(shapes) && !marked(lines)
+        when: pv.selectedTool = null
+        then: !marked(shapes)
+    }
+
+    def "without selectTools a click is only a button press"() {
+        given: def pv = new PaletteView(renderStrategy: "TITLED_PANE" as PaletteView.RenderStrategy, model: toolbox())
+        when: pv.itemButtons.values().each { it.fire() }
+        then:
+        pv.selectedTool == null
+        highlighted(pv) == []
+    }
+
+    def "the tree keeps its selection and the selected tool together"() {
+        given: def pv = new PaletteView(selectTools: true, model: toolbox())
+        def oval = pv.model.groups[0].items[0].items[0]
+        when: pv.selectedTool = oval
+        then: pv.center.selectionModel.selectedItem.value.is(oval)
+        when: pv.center.selectionModel.select(pv.center.root.children[1].children[0])
+        then: pv.selectedTool.id == "line"
+        when: pv.selectedTool = null
+        then: pv.center.selectionModel.selectedItem == null
+    }
 }

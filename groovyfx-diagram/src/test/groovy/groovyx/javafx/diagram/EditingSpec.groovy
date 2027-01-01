@@ -398,6 +398,35 @@ class EditingSpec extends DiagramSpec {
         then: surface.shapes == []
     }
 
+    def "dragging with a placing tool draws the shape to size"() {
+        given: surface.onDrop = { drop -> new DiagramShape(0, 0, 100, 60).tap { id = drop.data } }
+        when:
+        fx { surface.armPlace('new') }
+        press(400, 300)
+        moveTo(200, 150)
+        then: surface.overlay.rubberBand.width == 200
+        when: release(200, 150)
+        then:
+        at(surface.find('new')) == [200, 150, 200, 150]
+        steps == ['Add']
+        surface.overlay.rubberBand == null
+    }
+
+    def "armedProperty says when a tool is used or put down, but not when it is swapped"() {
+        given:
+        def heard = []
+        surface.armedProperty().addListener { a, b, now -> heard << now }
+        surface.onDrop = { null }
+        when: fx { surface.armPlace('one'); surface.armConnect() }
+        then: heard == [true]
+        when: key(KeyCode.ESCAPE)
+        then: heard == [true, false]
+        when:
+        fx { surface.armPlace('two') }
+        click(300, 200)
+        then: heard == [true, false, true, false]
+    }
+
     def "a layout survives being written as JSON, without touching another diagram"() {
         given:
         def a = shape('a', 50, 50)

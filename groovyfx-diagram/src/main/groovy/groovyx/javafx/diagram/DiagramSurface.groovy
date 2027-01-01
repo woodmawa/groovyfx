@@ -11,6 +11,7 @@ import groovyx.javafx.components.PaletteView
 import javafx.beans.InvalidationListener
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
+import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleDoubleProperty
 import javafx.collections.FXCollections
@@ -329,14 +330,23 @@ class DiagramSurface extends Region {
      */
     void armConnect(Closure factory = null, boolean sticky = false) { gestures.armConnect(factory, sticky) }
 
-    /** Have the next click place something, by calling {@code onDrop} with this as its data. */
+    /**
+     * Have the next click place something, by calling {@code onDrop} with this as its data. Dragging
+     * instead draws it to size.
+     */
     void armPlace(Object data, boolean sticky = false) { gestures.armPlace(data, sticky) }
 
     void disarm() { gestures.disarm() }
-    boolean isArmed() { gestures.armed }
+    /** Whether a tool is in hand. Turns false when it is used or put down. */
+    ReadOnlyBooleanProperty armedProperty() { gestures.armed.readOnlyProperty }
+    boolean isArmed() { gestures.armed.get() }
 
     /** Drop something at a point of the diagram, as if the user had. */
-    void dropAt(Object data, double x, double y, DataFormat format = null) {
+    void dropAt(Object data, double x, double y, DataFormat format = null) { dropAt(data, x, y, format, null) }
+
+    /** @param drawn the box to make it fit, or null for its own size */
+    @PackageScope
+    void dropAt(Object data, double x, double y, DataFormat format, Bounds drawn) {
         DiagramDrop drop = dropFor(data, x, y, format)
         Object placed = onDrop?.call(drop)
         if (placed instanceof DiagramShape) {
@@ -345,7 +355,12 @@ class DiagramSurface extends Region {
                 if (shape.parent == null) load(shape)
                 shape.applyCss()
                 shape.autosize()
-                shape.relocate(Math.round(x - shape.width / 2), Math.round(y - shape.height / 2))
+                if (drawn != null && shape.sizable) {
+                    shape.geometry = new ShapeGeometry(drawn.minX, drawn.minY,
+                            Math.max(shape.minWidth(-1), drawn.width), Math.max(shape.minHeight(-1), drawn.height))
+                } else {
+                    shape.relocate(Math.round(x - shape.width / 2), Math.round(y - shape.height / 2))
+                }
             }
             select(shape)
         }

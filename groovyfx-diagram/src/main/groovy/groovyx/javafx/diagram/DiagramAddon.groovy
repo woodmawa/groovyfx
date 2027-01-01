@@ -16,6 +16,7 @@ class DiagramAddon implements SceneGraphAddon {
         builder.register('diagramSurface', new SurfaceFactory())
         builder.register('diagramShape', new ShapeFactory(DiagramShape))
         builder.register('diagramFrame', new ShapeFactory(DiagramFrame))
+        builder.register('diagramNote', new ShapeFactory(DiagramNote))
         builder.register('diagramConnector', new ConnectorFactory())
         builder.register('connectorLabel', new LabelFactory())
     }
@@ -67,6 +68,7 @@ class DiagramAddon implements SceneGraphAddon {
             def shape = type.getDeclaredConstructor().newInstance()
             shape.id = attributes.id       // the builder only makes a variable of it
             if (value != null && shape instanceof DiagramFrame) shape.title = value.toString()
+            if (value != null && shape instanceof DiagramNote) shape.text = value.toString()
             def number = { String key, double otherwise -> attributes.containsKey(key) ? attributes.remove(key) as double : otherwise }
             shape.geometry = new ShapeGeometry(number('x', 0d), number('y', 0d), number('width', -1d), number('height', -1d))
             if (attributes.outline != null) shape.outline = DiagramShape.Outline.valueOf(attributes.remove('outline').toString().toUpperCase())

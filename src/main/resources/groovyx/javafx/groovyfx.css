@@ -100,6 +100,19 @@
 .palette-item { -fx-background-color: transparent; -fx-text-fill: -gfx-text; }
 .palette-related { -fx-padding: 0 0 0 16; }
 .palette-item:hover { -fx-background-color: -gfx-surface-alt; }
+.palette-item:armed { -fx-background-color: -gfx-border; }
+.palette-expand { -fx-background-color: transparent; }
+.palette-expand:hover { -fx-background-color: -gfx-surface-alt; }
+/* Keyboard focus is an outline; the selected tool is filled in */
+.palette-item:focus-visible, .palette-expand:focus-visible { -fx-background-color: -gfx-accent, -gfx-surface; -fx-background-insets: 0, 2; }
+.palette-item:selected { -fx-background-color: -gfx-accent; -fx-background-insets: 0; -fx-text-fill: -gfx-on-accent; }
+.palette-item:selected .icon-shape { -fx-fill: -gfx-on-accent; }
+.palette-item:selected:focus-visible { -fx-background-color: -gfx-accent, -gfx-on-accent, -gfx-accent; -fx-background-insets: 0, 1.5, 3; }
+/* Closed, with the selected tool inside */
+.palette-item:holds-selected { -fx-text-fill: -gfx-accent; -fx-font-weight: bold; -fx-background-color: linear-gradient(from 0px 0px to 3px 0px, -gfx-accent 99%, transparent 100%); -fx-background-insets: 0; -fx-background-radius: 0; }
+.palette-item:holds-selected .icon-shape { -fx-fill: -gfx-accent; }
+.palette-group:holds-selected > .title { -fx-background-color: -fx-box-border, -fx-inner-border, -fx-body-color, linear-gradient(from 0px 0px to 3px 0px, -gfx-accent 99%, transparent 100%); -fx-background-insets: 0, 1, 2, 0; -fx-background-radius: 0; }
+.palette-group:holds-selected > .title > .text { -fx-fill: -gfx-accent; -fx-font-weight: bold; }
 
 /* ---- Notification ---- */
 .groovyfx-notification {

@@ -12,6 +12,7 @@ import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue
+import javafx.css.PseudoClass
 import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.*
@@ -19,6 +20,7 @@ import javafx.scene.image.Image
 import javafx.scene.image.ImageView
 import javafx.scene.input.ClipboardContent
 import javafx.scene.input.DataFormat
+import javafx.scene.input.DragEvent
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.TransferMode
 import javafx.scene.layout.BorderPane
@@ -42,11 +44,18 @@ import javafx.scene.layout.VBox
  *
  * Items can also be dragged out. The dragboard then holds the item's id under ITEM_FORMAT.
  * An item with items of its own opens to show those related tools.
+ *
+ * With selectTools on, it is a toolbox: a click picks a tool, which stays highlighted as the selectedTool
+ * until it is clicked again, another is picked, or the app sets selectedTool to null.
  */
 class PaletteView extends BorderPane {
 
     /** What a dragged item's id is stored under. */
     static final DataFormat ITEM_FORMAT = new DataFormat('application/x-groovyfx-palette-item')
+
+    private static final PseudoClass SELECTED = PseudoClass.getPseudoClass('selected')
+    /** On a closed group, or an item whose related tools are closed, when the selected tool is inside. */
+    private static final PseudoClass HOLDS_SELECTED = PseudoClass.getPseudoClass('holds-selected')
 
     enum Mode { CREATE, EXPLORE }
 
@@ -59,6 +68,12 @@ class PaletteView extends BorderPane {
 
     final ObjectProperty<Mode> modeProperty = new SimpleObjectProperty<>(Mode.CREATE)
     final ObjectProperty<PaletteModel> modelProperty = new SimpleObjectProperty<>(null)
+
+    /** The tool in hand, or null. Only a click with selectTools on, or the app, changes it. */
+    final ObjectProperty<PaletteItem> selectedToolProperty = new SimpleObjectProperty<>(this, 'selectedTool', null)
+
+    /** Whether a click picks a tool and keeps it highlighted, rather than being like pressing a button. */
+    boolean selectTools = false
 
     /** Rendering strategy — can be changed at any time; the view is rebuilt. */
     RenderStrategy renderStrategy = RenderStrategy.TREE_VIEW
@@ -77,6 +92,8 @@ class PaletteView extends BorderPane {
 
     // ---- TITLED_PANE UI parts
     private final VBox titledPaneContainer = new VBox(6)
+    private final Map<PaletteItem, Button> itemButtons = new IdentityHashMap<>()
+    private final List<Closure> closedMarkers = []
 
     PaletteView() {
         buildUI()
@@ -85,6 +102,10 @@ class PaletteView extends BorderPane {
 
     void setModel(PaletteModel model) { modelProperty.set(model) }
     PaletteModel getModel() { modelProperty.get() }
+
+    ObjectProperty<PaletteItem> selectedToolProperty() { selectedToolProperty }
+    PaletteItem getSelectedTool() { selectedToolProperty.get() }
+    void setSelectedTool(PaletteItem item) { selectedToolProperty.set(item) }
 
     void setRenderStrategy(RenderStrategy strategy) {
         if (strategy == null || strategy == renderStrategy) return
@@ -159,9 +180,12 @@ class PaletteView extends BorderPane {
             rebuildContent(newV)
         } as ChangeListener<PaletteModel>)
 
+        selectedToolProperty.addListener({ ObservableValue obs, oldV, newV -> showSelectedTool() } as ChangeListener<PaletteItem>)
+
         if (renderStrategy == RenderStrategy.TREE_VIEW) {
             tree.selectionModel.selectedItemProperty().addListener({ ObservableValue obs, oldV, newV ->
                 def v = newV?.value
+                if (selectTools) setSelectedTool(v instanceof PaletteItem ? (PaletteItem) v : null)
                 if (v instanceof PaletteItem) onItemSelected?.call(v)
             } as ChangeListener<TreeItem>)
 
@@ -182,6 +206,9 @@ class PaletteView extends BorderPane {
     }
 
     private void rebuildContent(PaletteModel model) {
+        setSelectedTool(null)
+        itemButtons.clear()
+        closedMarkers.clear()
         if (renderStrategy == RenderStrategy.TITLED_PANE) {
             rebuildTitledPanes(model)
         } else {
@@ -260,6 +287,7 @@ class PaletteView extends BorderPane {
         tp.expanded = group.expanded
         tp.collapsible = group.collapsible
         tp.styleClass.add("palette-group")
+        markWhenClosed(tp, tp.expandedProperty(), group.items)
         return tp
     }
 
@@ -276,8 +304,60 @@ class PaletteView extends BorderPane {
         b.styleClass.add("palette-item")
         b.graphic = iconFor(item)
         dragOut(b) { item }
-        b.setOnAction { onItemActivated?.call(item) }
+        b.setOnAction { activate(item) }
+        // A click whose hand slips far enough to start a drag, but that ends where it began, is still a click
+        b.addEventHandler(DragEvent.DRAG_OVER) { DragEvent e ->
+            if (!b.is(e.gestureSource)) return
+            e.acceptTransferModes(TransferMode.COPY)
+            e.consume()
+        }
+        b.addEventHandler(DragEvent.DRAG_DROPPED) { DragEvent e ->
+            if (!b.is(e.gestureSource)) return
+            e.dropCompleted = true
+            e.consume()
+            activate(item)
+        }
+        itemButtons[item] = b
+        b.pseudoClassStateChanged(SELECTED, item.is(getSelectedTool()))
         return b
+    }
+
+    private void activate(PaletteItem item) {
+        if (selectTools) {
+            boolean putDown = item.is(getSelectedTool())
+            setSelectedTool(putDown ? null : item)
+            if (putDown) return
+        }
+        onItemActivated?.call(item)
+    }
+
+    private void showSelectedTool() {
+        PaletteItem tool = getSelectedTool()
+        itemButtons.each { item, button -> button.pseudoClassStateChanged(SELECTED, item.is(tool)) }
+        closedMarkers*.call()
+        if (renderStrategy != RenderStrategy.TREE_VIEW || tree.selectionModel.selectedItem?.value.is(tool)) return
+        def node = tool ? nodeOf(root, tool) : null
+        if (node) tree.selectionModel.select(node) else tree.selectionModel.clearSelection()
+    }
+
+    private void markWhenClosed(Node node, ObservableValue<Boolean> open, List<PaletteItem> inside) {
+        def mark = { node.pseudoClassStateChanged(HOLDS_SELECTED, !open.value && holds(inside, getSelectedTool())) }
+        open.addListener({ ObservableValue obs, oldV, newV -> mark() } as ChangeListener<Boolean>)
+        closedMarkers << mark
+        mark()
+    }
+
+    private static boolean holds(List<PaletteItem> items, PaletteItem tool) {
+        tool != null && items.any { it.is(tool) || holds(it.items, tool) }
+    }
+
+    private static TreeItem<Object> nodeOf(TreeItem<Object> from, PaletteItem item) {
+        if (from.value.is(item)) return from
+        for (child in from.children) {
+            def found = nodeOf(child, item)
+            if (found) return found
+        }
+        null
     }
 
     /** The item's own button, with an arrow beside it that opens the related tools underneath. */
@@ -291,10 +371,11 @@ class PaletteView extends BorderPane {
         HBox.setHgrow(main, Priority.ALWAYS)
         def arrow = new ToggleButton(null, new Icon(iconName: 'expand', size: 12))
         arrow.accessibleText = "More like ${item.label}".toString()
-        arrow.styleClass.add("palette-item")
+        arrow.styleClass.add("palette-expand")
         arrow.disable = !item.enabled
         arrow.maxHeight = Double.MAX_VALUE
         related.visibleProperty().bind(arrow.selectedProperty())
+        markWhenClosed(main, arrow.selectedProperty(), item.items)
         return new VBox(new HBox(main, arrow), related)
     }
 

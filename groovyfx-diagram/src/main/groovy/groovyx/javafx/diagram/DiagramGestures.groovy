@@ -8,6 +8,7 @@ import groovy.transform.PackageScope
 import javafx.animation.Animation
 import javafx.animation.KeyFrame
 import javafx.animation.Timeline
+import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.geometry.BoundingBox
 import javafx.geometry.Bounds
 import javafx.geometry.Point2D
@@ -55,6 +56,7 @@ class DiagramGestures {
     private Closure connectorFactory
     private Object placing
     private boolean sticky
+    final ReadOnlyBooleanWrapper armed = new ReadOnlyBooleanWrapper(false)
 
     private final Timeline edgeScroll
 
@@ -81,28 +83,34 @@ class DiagramGestures {
     // ---- tools
 
     void armConnect(Closure factory, boolean sticky) {
-        disarm()
+        reset()
         connecting = true
         connectorFactory = factory
         this.sticky = sticky
         surface.cursor = Cursor.CROSSHAIR
+        armed.set(true)
     }
 
     void armPlace(Object data, boolean sticky) {
-        disarm()
+        reset()
         placing = data
         this.sticky = sticky
         surface.cursor = Cursor.CROSSHAIR
+        armed.set(true)
     }
 
     void disarm() {
+        reset()
+        surface.cursor = Cursor.DEFAULT
+        armed.set(false)
+    }
+
+    private void reset() {
         connecting = false
         connectorFactory = null
         placing = null
-        surface.cursor = Cursor.DEFAULT
+        highlight(null)
     }
-
-    boolean isArmed() { connecting || placing != null }
 
     private void used() { if (!sticky) disarm() }
 
@@ -228,7 +236,7 @@ class DiagramGestures {
     private void hover(MouseEvent e) {
         Point2D p = surface.toDiagram(e.x, e.y)
         if (connecting) highlight(surface.connectableAt(p.x, p.y))
-        if (armed) return
+        if (armed.get()) return
         DiagramOverlay.Handle h = handleAt(p)
         Cursor cursor = Cursor.DEFAULT
         if (h != null) {
@@ -302,9 +310,8 @@ class DiagramGestures {
                 stop()
                 stopped.cancel()
                 surface.requestLayout()
-            } else if (armed) {
+            } else if (armed.get()) {
                 disarm()
-                highlight(null)
             } else if (!surface.selection.isEmpty()) {
                 surface.clearSelection()
             } else {
@@ -391,13 +398,26 @@ class DiagramGestures {
     }
 
     private class Place extends Gesture {
-        void drag(Point2D p, MouseEvent e) { aimDrop(placing, p, null) }
-        void finish(Point2D p) { place(p) }
-        void click(MouseEvent e) { place(start) }
-        private void place(Point2D p) {
+        void drag(Point2D p, MouseEvent e) {
+            aimDrop(placing, p, null)
+            surface.overlay.rubberBand = surface.overlay.highlighted == null ? drawnTo(p) : null
+        }
+        void finish(Point2D p) { place(p, drawnTo(p)) }
+        void click(MouseEvent e) { place(start, null) }
+
+        /** The box from where the mouse went down, or null if it is too small to have been meant. */
+        private Bounds drawnTo(Point2D p) {
+            boolean grid = surface.snapToGrid
+            Point2D a = grid ? new Point2D(toGrid(start.x), toGrid(start.y)) : new Point2D(Math.round(start.x), Math.round(start.y))
+            Point2D b = grid ? new Point2D(toGrid(p.x), toGrid(p.y)) : new Point2D(Math.round(p.x), Math.round(p.y))
+            Bounds box = DiagramOverlay.between(a, b)
+            box.width * surface.zoom >= 10 && box.height * surface.zoom >= 10 ? box : null
+        }
+
+        private void place(Point2D p, Bounds drawn) {
             Object data = placing
             used()
-            surface.dropAt(data, p.x, p.y)
+            surface.dropAt(data, p.x, p.y, null, drawn)
         }
         void cancel() {}
     }

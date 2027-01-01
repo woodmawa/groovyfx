@@ -15,6 +15,7 @@ never becomes part of another.
 diagramSurface(id: 'surface', showGrid: true) {
     diagramShape(id: 'shop', x: 40, y: 60, width: 120, height: 60) { label('Shop') }
     diagramShape(id: 'bank', x: 320, y: 60, outline: 'ellipse') { label('Bank') }   // sized by its text
+    diagramNote('Cards only', id: 'tip', x: 40, y: 160)                             // folded corner, text wraps
     diagramFrame('alt', id: 'alt', x: 280, y: 20, width: 240, height: 200)
     diagramConnector('pays', from: 'shop', to: 'bank', targetMark: 'arrow', dashed: true) {
         connectorLabel('1', position: 0.9)
@@ -57,8 +58,18 @@ surface.connectionRule = { from, to -> from != to }
 
 // Items dragged from a paletteView arrive here. Return a shape to have it placed.
 surface.onDrop = { drop -> new DiagramShape(0, 0, 120, 60, new Label(drop.data)) }
-surface.armPlace('box')                        // the same, with a click
+surface.armPlace('box')                        // the same, with a click, or a drag to draw it to size
 surface.dropRule = { drop -> drop.data == 'colour' }   // highlight drop.target?
+----
+
+To keep a palette made with `selectTools: true` in step with the tool in hand:
+
+[source,groovy]
+----
+palette.selectedToolProperty().addListener({ obs, was, tool ->
+    tool ? surface.armPlace(tool.id) : surface.disarm()
+} as ChangeListener)
+surface.armedProperty().addListener({ obs, was, armed -> if (!armed) palette.selectedTool = null } as ChangeListener)
 ----
 
 == Undo, and keeping a model in step
@@ -85,6 +96,8 @@ can be written as JSON, and `restoreLayout(map)` puts them back. Elements are ma
 height of -1 means that side follows the content.
 
 == Shapes of your own
+
+To colour a shape, whatever its outline, set `-diagram-fill` in its style or your stylesheet.
 
 Subclass `DiagramShape` and override `covers` to say where its body is. Connectors stop at its edge.
 Override `anchorAt` to choose where a dropped connector end is pinned.

@@ -176,6 +176,10 @@ Items can be dragged out: the dragboard holds the item's `id` under `PaletteView
 with `items` of its own opens to show those related tools. `icon` is a built-in icon name or an image
 on the classpath.
 
+Set `selectTools: true` for a toolbox. A click then picks a tool, which stays highlighted as `selectedTool`
+until it is clicked again, another is picked, or you set `selectedTool` to null. Listen to
+`selectedToolProperty()`.
+
 === Stepper / Wizard (v1.2)
 
 A multi-step wizard with header indicators, content area, and Prev/Next navigation.
