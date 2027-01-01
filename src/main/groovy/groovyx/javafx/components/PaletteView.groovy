@@ -9,7 +9,9 @@ import groovyx.javafx.appsupport.Action
 import groovyx.javafx.components.palette.PaletteGroup
 import groovyx.javafx.components.palette.PaletteItem
 import groovyx.javafx.components.palette.PaletteModel
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue
@@ -66,8 +68,9 @@ class PaletteView extends BorderPane {
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass('selected')
     /** On a closed group, or an item whose related tools are closed, when the selected tool is inside. */
-    private static final PseudoClass CONCERTINA = PseudoClass.getPseudoClass('concertina')
     private static final PseudoClass HOLDS_SELECTED = PseudoClass.getPseudoClass('holds-selected')
+
+    private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass('expanded')
 
     enum Mode { CREATE, EXPLORE }
 
@@ -88,10 +91,11 @@ class PaletteView extends BorderPane {
     boolean selectTools = false
 
     /**
-     * Whether opening a group closes the others, apart from pinned ones (TITLED_PANE strategy).
+     * Whether opening a group closes the others, and opening an item's related tools closes those of the
+     * items beside it, apart from pinned ones (TITLED_PANE strategy).
      * The user can change it by right-clicking a header.
      */
-    private boolean concertina = true
+    private final BooleanProperty concertinaProperty = new SimpleBooleanProperty(this, 'concertina', true)
 
     /**
      * Tools for the strip along the top, after the actions. One with items of its own gets a drop-down
@@ -127,6 +131,8 @@ class PaletteView extends BorderPane {
     private final VBox titledPaneContainer = new VBox(6)
     private final Map<PaletteItem, Button> itemButtons = new IdentityHashMap<>()
     private final List<Closure> closedMarkers = []
+    private final List<Closure> defaultMarkers = []
+    private final Map<PaletteItem, ToggleButton> expandArrows = new IdentityHashMap<>()
     private final Map<PaletteGroup, TitledPane> sections = new LinkedHashMap<>()
     private boolean anyRelated
 
@@ -154,16 +160,23 @@ class PaletteView extends BorderPane {
         showTop()
     }
 
-    boolean isConcertina() { concertina }
+    BooleanProperty concertinaProperty() { concertinaProperty }
+    boolean isConcertina() { concertinaProperty.get() }
     void setConcertina(boolean on) {
-        concertina = on
-        if (on) closeOthers(sections.find { group, pane -> pane.expanded && !group.pinned }?.key)
-        sections.values().each { it.pseudoClassStateChanged(CONCERTINA, on) }
+        concertinaProperty.set(on)
+        if (!on) return
+        closeOthers(sections.find { group, pane -> pane.expanded && !group.pinned }?.key)
+        getModel()?.groups?.each { group -> closeOthers(group.items?.find { it.expanded && !it.pinned }, group.items) }
     }
 
     /** Close every group but this one and those that stay open anyway. */
     private void closeOthers(PaletteGroup open) {
         sections.each { group, pane -> if (!group.is(open) && !group.pinned && pane.collapsible) pane.expanded = false }
+    }
+
+    /** The same for the related tools of the items beside this one. */
+    private void closeOthers(PaletteItem open, List<PaletteItem> beside) {
+        beside?.each { if (!it.is(open) && !it.pinned) expandArrows[it]?.selected = false }
     }
 
     void setSelectTools(boolean select) {
@@ -209,7 +222,7 @@ class PaletteView extends BorderPane {
 
     private Node buildStripTool(PaletteItem first) {
         def choices = [first] + (first.items ?: [])
-        def current = first
+        def current = first.current ?: first
         def main = new Button()
         main.styleClass.add('palette-item')
         dragOut(main) { current }
@@ -224,7 +237,7 @@ class PaletteView extends BorderPane {
         stripMarkers << {
             def tool = getSelectedTool()
             if (tool != null && !tool.is(current) && choices.any { it.is(tool) }) {
-                current = tool
+                current = first.current = tool
                 show()
             }
             main.pseudoClassStateChanged(SELECTED, tool != null && current.is(tool))
@@ -368,6 +381,8 @@ class PaletteView extends BorderPane {
         setSelectedTool(null)
         itemButtons.clear()
         closedMarkers.clear()
+        defaultMarkers.clear()
+        expandArrows.clear()
         if (renderStrategy == RenderStrategy.TITLED_PANE) {
             rebuildTitledPanes(model)
         } else {
@@ -434,7 +449,7 @@ class PaletteView extends BorderPane {
             sections[group] = pane
             titledPaneContainer.children.add(pane)
         }
-        setConcertina(concertina)
+        setConcertina(isConcertina())
     }
 
     /**
@@ -445,7 +460,7 @@ class PaletteView extends BorderPane {
         def content = new VBox(2)
         content.styleClass.add("palette-group-content")
         group.items?.each { PaletteItem item ->
-            content.children.add(item.items ? buildRelatedTools(item) : inLine(buildItemButton(item)))
+            content.children.add(item.items ? buildRelatedTools(item, group.items) : inLine(buildItemButton(item)))
         }
         def tp = new TitledPane(group.label, content)
         tp.graphic = buildHeader(group, tp)
@@ -456,7 +471,7 @@ class PaletteView extends BorderPane {
         tp.styleClass.add("palette-group")
         tp.expandedProperty().addListener({ ObservableValue obs, oldV, open ->
             group.expanded = open
-            if (open && concertina) closeOthers(group)
+            if (open && isConcertina()) closeOthers(group)
         } as ChangeListener<Boolean>)
         markWhenClosed(tp, tp.expandedProperty(), group.items)
         return tp
@@ -470,30 +485,12 @@ class PaletteView extends BorderPane {
         def space = new javafx.scene.layout.Region()
         HBox.setHgrow(space, Priority.ALWAYS)
 
-        def pin = new ToggleButton(null, new Icon(iconName: 'pin', size: 11))
-        pin.styleClass.add("palette-pin")
-        pin.selected = group.pinned
-        def describe = {
-            pin.accessibleText = group.pinned ? "Unpin $group.label".toString() : "Keep $group.label open".toString()
-            pin.tooltip = new Tooltip(group.pinned ? 'Pinned open. Click to unpin' : 'Keep open when another section is opened')
-            pin.graphic.rotate = group.pinned ? 0 : 40
-        }
-        describe()
-        pin.setOnAction {
-            group.pinned = pin.selected
-            describe()
+        def pinArea = buildPin(group.label, group.pinned) { boolean on ->
+            group.pinned = on
             // Back to one open section, and the one just unpinned is the one being used
-            if (!group.pinned && concertina) closeOthers(group)
+            if (!on && isConcertina()) closeOthers(group)
         }
-        // The header opens and closes the section when the mouse comes up, and that isn't meant for it.
-        // Stopped around the pin, not on it, or the pin itself would miss the click.
-        def pinArea = new javafx.scene.layout.StackPane(pin)
-        pinArea.addEventHandler(MouseEvent.MOUSE_RELEASED) { it.consume() }
-        def usable = { pin.visible = pane.expanded && pane.collapsible && concertina }
-        pane.expandedProperty().addListener({ ObservableValue obs, oldV, newV -> usable() } as ChangeListener<Boolean>)
-        pane.collapsibleProperty().addListener({ ObservableValue obs, oldV, newV -> usable() } as ChangeListener<Boolean>)
-        pane.pseudoClassStates.addListener({ usable() } as javafx.beans.InvalidationListener)
-        usable()
+        pinArea.visibleProperty().bind(pane.expandedProperty().and(pane.collapsibleProperty()).and(concertinaProperty))
 
         def header = new HBox(4, name, space, pinArea)
         header.alignment = Pos.CENTER_LEFT
@@ -503,12 +500,34 @@ class PaletteView extends BorderPane {
         def oneAtATime = new CheckMenuItem('Open one section at a time')
         oneAtATime.setOnAction { setConcertina(oneAtATime.selected) }
         def menu = new ContextMenu(oneAtATime)
-        menu.setOnShowing { oneAtATime.selected = concertina }
+        menu.setOnShowing { oneAtATime.selected = isConcertina() }
         header.setOnContextMenuRequested { e ->
             menu.show(header, e.screenX, e.screenY)
             e.consume()
         }
         header
+    }
+
+    /** A pin that keeps something open. It shows its state, and tells onPin when it changes. */
+    private static Node buildPin(String label, boolean pinned, Closure onPin) {
+        def pin = new ToggleButton(null, new Icon(iconName: 'pin', size: 11))
+        pin.styleClass.add("palette-pin")
+        pin.selected = pinned
+        def describe = {
+            pin.accessibleText = pin.selected ? "Unpin $label".toString() : "Keep $label open".toString()
+            pin.tooltip = new Tooltip(pin.selected ? 'Pinned open. Click to unpin' : 'Keep open when another is opened')
+            pin.graphic.rotate = pin.selected ? 0 : 40
+        }
+        describe()
+        pin.setOnAction {
+            describe()
+            onPin(pin.selected)
+        }
+        // A header opens and closes its section when the mouse comes up, and that isn't meant for it.
+        // Stopped around the pin, not on it, or the pin itself would miss the click.
+        def area = new javafx.scene.layout.StackPane(pin)
+        area.addEventHandler(MouseEvent.MOUSE_RELEASED) { it.consume() }
+        area
     }
 
     /**
@@ -556,6 +575,7 @@ class PaletteView extends BorderPane {
         arrowButton?.selected = tool == null
         itemButtons.each { item, button -> button.pseudoClassStateChanged(SELECTED, item.is(tool)) }
         closedMarkers*.call()
+        defaultMarkers*.call()
         stripMarkers*.call()
         if (renderStrategy != RenderStrategy.TREE_VIEW || tree.selectionModel.selectedItem?.value.is(tool)) return
         def node = tool ? nodeOf(root, tool) : null
@@ -591,24 +611,67 @@ class PaletteView extends BorderPane {
         new HBox(gap, button)
     }
 
-    /** The item's own button, after an arrow that opens the related tools underneath: > closed, V open. */
-    protected Node buildRelatedTools(PaletteItem item) {
+    /**
+     * The item's own button, after an arrow that opens the related tools underneath: > closed, V open.
+     * Opening it closes those of the items beside it, as groups do, and a pin keeps it open.
+     * With selectTools on, picking a related tool puts it in the item's place, and the item in the list.
+     */
+    protected Node buildRelatedTools(PaletteItem item, List<PaletteItem> beside = null) {
         def related = new VBox(2)
         related.styleClass.add("palette-related")
-        item.items.each { PaletteItem it -> related.children.add(it.items ? buildRelatedTools(it) : buildItemButton(it)) }
         related.managedProperty().bind(related.visibleProperty())
 
-        def main = buildItemButton(item)
-        HBox.setHgrow(main, Priority.ALWAYS)
         def arrow = new ToggleButton(null, new Icon(iconName: 'expand', size: 9))
         arrow.accessibleText = "More like ${item.label}".toString()
         arrow.styleClass.add("palette-expand")
         arrow.disable = !item.enabled
         arrow.maxHeight = Double.MAX_VALUE
+        arrow.selected = item.expanded
+        expandArrows[item] = arrow
         related.visibleProperty().bind(arrow.selectedProperty())
         arrow.graphic.rotateProperty().bind(javafx.beans.binding.Bindings.when(arrow.selectedProperty()).then(0).otherwise(-90))
-        markWhenClosed(main, arrow.selectedProperty(), item.items)
-        return new VBox(new HBox(arrow, main), related)
+
+        def pinArea = buildPin(item.label, item.pinned) { boolean on ->
+            item.pinned = on
+            if (!on && isConcertina()) closeOthers(item, beside)
+        }
+        pinArea.visibleProperty().bind(arrow.selectedProperty().and(concertinaProperty))
+        pinArea.managedProperty().bind(pinArea.visibleProperty())
+
+        def choices = [item] + item.items
+        def nodes = choices.collect { PaletteItem it ->
+            def node = it.items && !it.is(item) ? buildRelatedTools(it, item.items) : buildItemButton(it)
+            HBox.setHgrow(node, Priority.ALWAYS)
+            node
+        }
+        def row = new HBox()
+        // The one picked last takes the row, and the others are listed under it in their usual order
+        def arrange = {
+            int at = choices.findIndexOf { it.is(item.current ?: item) }
+            if (at < 0) at = 0
+            if (row.children.size() > 1 && row.children[1].is(nodes[at])) return
+            boolean focused = nodes.any { it.focused }
+            row.children.clear()
+            related.children.setAll(nodes.withIndex().findAll { node, i -> i != at }*.first)
+            row.children.setAll(arrow, nodes[at], pinArea)
+            if (focused) nodes[at].requestFocus()
+        }
+        arrange()
+        defaultMarkers << {
+            def tool = getSelectedTool()
+            // One with a list of its own stays where it is
+            if (tool != null && choices.any { it.is(tool) && (it.is(item) || !it.items) }) item.current = tool
+            arrange()
+        }
+        row.styleClass.add("palette-expand-row")
+        row.pseudoClassStateChanged(EXPANDED, item.expanded)
+        arrow.selectedProperty().addListener({ ObservableValue obs, oldV, open ->
+            item.expanded = open
+            row.pseudoClassStateChanged(EXPANDED, open)
+            if (open && isConcertina()) closeOthers(item, beside)
+        } as ChangeListener<Boolean>)
+        markWhenClosed(row, arrow.selectedProperty(), item.items.findAll { it.items })
+        return new VBox(row, related)
     }
 
     // -------------------------------------------------------------------------
