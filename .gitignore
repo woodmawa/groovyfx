@@ -1,5 +1,6 @@
 # Gradle things.
 /buildSrc/build
+/groovyfx-diagram/build
 /buildSrc/.gradle
 /build
 .gradle

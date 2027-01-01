@@ -98,6 +98,7 @@
 /* ---- Palette ---- */
 .palette-rail { -fx-background-color: -gfx-surface-alt; -fx-padding: 4; -fx-spacing: 4; }
 .palette-item { -fx-background-color: transparent; -fx-text-fill: -gfx-text; }
+.palette-related { -fx-padding: 0 0 0 16; }
 .palette-item:hover { -fx-background-color: -gfx-surface-alt; }
 
 /* ---- Notification ---- */

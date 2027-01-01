@@ -34,3 +34,7 @@ dependencyResolutionManagement {
         mavenLocal()
     }
 }
+
+rootProject.name = 'groovyfx'
+
+include 'groovyfx-diagram'

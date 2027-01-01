@@ -5,7 +5,7 @@ import groovyx.javafx.components.Icon
 import javafx.scene.paint.Color
 
 GroovyFX.start {
-    stage(title: "Icon Demo", width: 620, height: 300, visible: true) {
+    stage(title: "Icon Demo", width: 620, height: 380, visible: true) {
         scene {
             vbox(spacing: 14, padding: 16, alignment: 'CENTER') {
                 label("Built-in icons")

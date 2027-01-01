@@ -80,4 +80,37 @@ class PaletteViewSpec extends Specification {
         activated.size() == 1
         activated[0] == item
     }
+
+    def "an item with related tools opens to show them"() {
+        given:
+        def pv = new PaletteView()
+        def activated = []
+        pv.onItemActivated = { activated << it.id }
+        def item = new PaletteItem(id: "line", label: "Line", items: [
+            new PaletteItem(id: "dashed", label: "Dashed line"), new PaletteItem(id: "arrow", label: "Arrow")])
+        when:
+        def box = pv.buildRelatedTools(item)
+        def (main, arrow) = box.children[0].children
+        def related = box.children[1]
+        then: !related.visible && !related.managed
+        when:
+        arrow.fire()
+        related.children[1].fire()
+        main.fire()
+        then:
+        related.visible && related.managed
+        activated == ["arrow", "line"]
+    }
+
+    def "related tools appear under their item in the tree"() {
+        given: def pv = new PaletteView()
+        when:
+        pv.model = new PaletteModel(groups: [new PaletteGroup(label: "Lines", items: [
+            new PaletteItem(id: "line", label: "Line", items: [new PaletteItem(id: "arrow", label: "Arrow")])])])
+        then: pv.center.root.children[0].children[0].children*.value*.id == ["arrow"]
+    }
+
+    def "a palette item can show a built-in icon"() {
+        expect: new PaletteView().buildItemButton(new PaletteItem(label: "Frame", icon: "frame")).graphic instanceof groovyx.javafx.components.Icon
+    }
 }

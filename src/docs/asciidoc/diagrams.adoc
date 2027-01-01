@@ -1,0 +1,90 @@
+= Diagrams
+
+The `groovyfx-diagram` module adds an editable diagram surface. It is a library of its own:
+
+[source,groovy]
+----
+implementation 'io.github.woodmawa:groovyfx-diagram:1.5.0-SNAPSHOT'
+----
+
+It knows nothing about what the shapes mean. Shapes that touch or overlap are only drawn that way; one
+never becomes part of another.
+
+[source,groovy]
+----
+diagramSurface(id: 'surface', showGrid: true) {
+    diagramShape(id: 'shop', x: 40, y: 60, width: 120, height: 60) { label('Shop') }
+    diagramShape(id: 'bank', x: 320, y: 60, outline: 'ellipse') { label('Bank') }   // sized by its text
+    diagramFrame('alt', id: 'alt', x: 280, y: 20, width: 240, height: 200)
+    diagramConnector('pays', from: 'shop', to: 'bank', targetMark: 'arrow', dashed: true) {
+        connectorLabel('1', position: 0.9)
+    }
+}
+----
+
+Try it with `gradlew :groovyfx-diagram:runDiagramDemo`.
+
+== What the user can do
+
+[cols="1,2"]
+|===
+| Click, Shift+click, drag over empty space | Select, add to the selection, select what is surrounded
+| Drag a shape or a handle | Move or resize. Edges and centres line up with nearby shapes; hold Alt to stop that
+| Arrow keys | Move by 1, or by a grid step with Shift
+| Drag a line, its ends or its label | Bend it, attach it elsewhere, move the label
+| Ctrl+wheel, wheel, Space+drag | Zoom, scroll, pan
+| Escape | Cancel the drag and put everything back
+| Delete, Ctrl+A, Ctrl+G, Ctrl+Shift+G | Delete, select all, group, ungroup
+| Ctrl+Shift+], Ctrl+Shift+[ | Bring to front, send to back
+| Ctrl+Z, Ctrl+Y | Undo, redo
+|===
+
+Each of these is also an `Action` (`surface.groupAction`, `surface.zoomToFitAction` and so on) for
+buttons and menus.
+
+== Frames
+
+Only a frame's border and title belong to it. Clicks, drops and connectors inside it go to whatever is
+underneath, wherever the frame is in the stacking order.
+
+== Tools and drops
+
+[source,groovy]
+----
+// The next drag between two shapes makes a connector. Letting go anywhere else makes nothing.
+surface.armConnect { from, to -> new DiagramConnector(from, to) }
+surface.connectionRule = { from, to -> from != to }
+
+// Items dragged from a paletteView arrive here. Return a shape to have it placed.
+surface.onDrop = { drop -> new DiagramShape(0, 0, 120, 60, new Label(drop.data)) }
+surface.armPlace('box')                        // the same, with a click
+surface.dropRule = { drop -> drop.data == 'colour' }   // highlight drop.target?
+----
+
+== Undo, and keeping a model in step
+
+Every edit is one step in `surface.undoManager`. Changes to your own model join the step if you make
+them in `onEdit` with the same undo manager:
+
+[source,groovy]
+----
+surface.onEdit = { edit ->
+    edit.removed.each { gone ->
+        surface.undoManager.execute('Delete', { model.remove(gone.subject) }, { model.add(gone.subject) })
+    }
+}
+surface.edit('Tidy up') { shape.layoutX = 0; other.layoutX = 0 }   // your own edit, one step
+----
+
+Use `load` rather than `add` to fill the surface without undo steps.
+
+== Saving
+
+`saveLayout()` returns positions, sizes, stacking, groups, bends and label positions as plain maps that
+can be written as JSON, and `restoreLayout(map)` puts them back. Elements are matched by id. A width or
+height of -1 means that side follows the content.
+
+== Shapes of your own
+
+Subclass `DiagramShape` and override `covers` to say where its body is. Connectors stop at its edge.
+Override `anchorAt` to choose where a dropped connector end is pinned.

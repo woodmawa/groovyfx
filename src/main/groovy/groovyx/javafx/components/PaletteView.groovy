@@ -13,10 +13,17 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue
 import javafx.geometry.Pos
+import javafx.scene.Node
 import javafx.scene.control.*
 import javafx.scene.image.Image
 import javafx.scene.image.ImageView
+import javafx.scene.input.ClipboardContent
+import javafx.scene.input.DataFormat
+import javafx.scene.input.MouseEvent
+import javafx.scene.input.TransferMode
 import javafx.scene.layout.BorderPane
+import javafx.scene.layout.HBox
+import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 
 /**
@@ -32,8 +39,14 @@ import javafx.scene.layout.VBox
  *   - Each item rendered as a full-width Button
  *
  * App provides a PaletteModel and listens to onItemSelected / onItemActivated.
+ *
+ * Items can also be dragged out. The dragboard then holds the item's id under ITEM_FORMAT.
+ * An item with items of its own opens to show those related tools.
  */
 class PaletteView extends BorderPane {
+
+    /** What a dragged item's id is stored under. */
+    static final DataFormat ITEM_FORMAT = new DataFormat('application/x-groovyfx-palette-item')
 
     enum Mode { CREATE, EXPLORE }
 
@@ -188,13 +201,13 @@ class PaletteView extends BorderPane {
             def gItem = new TreeItem<Object>(g)
             gItem.expanded = true
             g.items?.each { PaletteItem it ->
-                gItem.children.add(new TreeItem<Object>(it))
+                gItem.children.add(treeItem(it))
             }
             root.children.add(gItem)
         }
 
         tree.setCellFactory { tv ->
-            new TreeCell<Object>() {
+            def cell = new TreeCell<Object>() {
                 @Override
                 protected void updateItem(Object item, boolean empty) {
                     super.updateItem(item, empty)
@@ -207,9 +220,18 @@ class PaletteView extends BorderPane {
                     } else {
                         text = item.toString(); disable = false
                     }
+                    graphic = item instanceof PaletteItem ? iconFor((PaletteItem) item) : null
                 }
             }
+            dragOut(cell) { cell.item instanceof PaletteItem ? (PaletteItem) cell.item : null }
+            cell
         }
+    }
+
+    private static TreeItem<Object> treeItem(PaletteItem item) {
+        def node = new TreeItem<Object>(item)
+        item.items?.each { node.children.add(treeItem(it)) }
+        node
     }
 
     // -------------------------------------------------------------------------
@@ -232,7 +254,7 @@ class PaletteView extends BorderPane {
         def content = new VBox(2)
         content.styleClass.add("palette-group-content")
         group.items?.each { PaletteItem item ->
-            content.children.add(buildItemButton(item))
+            content.children.add(item.items ? buildRelatedTools(item) : buildItemButton(item))
         }
         def tp = new TitledPane(group.label, content)
         tp.expanded = group.expanded
@@ -252,21 +274,57 @@ class PaletteView extends BorderPane {
         b.disable = !item.enabled
         b.maxWidth = Double.MAX_VALUE
         b.styleClass.add("palette-item")
-        if (item.icon) {
-            def url = getClass().getResource(item.icon)
-            if (url) {
-                def iv = new ImageView(new Image(url.toExternalForm()))
-                iv.styleClass.add("palette-item-icon")
-                b.graphic = iv
-            }
-        }
+        b.graphic = iconFor(item)
+        dragOut(b) { item }
         b.setOnAction { onItemActivated?.call(item) }
         return b
+    }
+
+    /** The item's own button, with an arrow beside it that opens the related tools underneath. */
+    protected Node buildRelatedTools(PaletteItem item) {
+        def related = new VBox(2)
+        related.styleClass.add("palette-related")
+        item.items.each { PaletteItem it -> related.children.add(it.items ? buildRelatedTools(it) : buildItemButton(it)) }
+        related.managedProperty().bind(related.visibleProperty())
+
+        def main = buildItemButton(item)
+        HBox.setHgrow(main, Priority.ALWAYS)
+        def arrow = new ToggleButton(null, new Icon(iconName: 'expand', size: 12))
+        arrow.accessibleText = "More like ${item.label}".toString()
+        arrow.styleClass.add("palette-item")
+        arrow.disable = !item.enabled
+        arrow.maxHeight = Double.MAX_VALUE
+        related.visibleProperty().bind(arrow.selectedProperty())
+        return new VBox(new HBox(main, arrow), related)
     }
 
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
+
+    /** A built-in icon by name, or an image on the classpath. */
+    private Node iconFor(PaletteItem item) {
+        if (!item.icon) return null
+        if (Icon.isBuiltIn(item.icon)) return new Icon(iconName: item.icon, size: 16)
+        def url = getClass().getResource(item.icon)
+        if (!url) return null
+        def iv = new ImageView(new Image(url.toExternalForm()))
+        iv.styleClass.add("palette-item-icon")
+        return iv
+    }
+
+    private static void dragOut(Node source, Closure<PaletteItem> itemOf) {
+        source.addEventHandler(MouseEvent.DRAG_DETECTED) { MouseEvent e ->
+            PaletteItem item = itemOf()
+            if (!item?.id || !item.enabled) return
+            def board = source.startDragAndDrop(TransferMode.COPY)
+            def content = new ClipboardContent()
+            content.put(ITEM_FORMAT, item.id)
+            board.setContent(content)
+            board.dragView = source.snapshot(null, null)
+            e.consume()
+        }
+    }
 
     private static void expandAll(TreeItem<?> item, boolean expanded) {
         if (item == null) return

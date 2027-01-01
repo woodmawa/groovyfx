@@ -1,0 +1,44 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Default look of a diagram surface. The colours are JavaFX's own, so light and dark themes carry
+ * over, and any stylesheet of the application wins.
+ */
+.diagram-viewport { -fx-background-color: -fx-control-inner-background; }
+.diagram-surface { -fx-border-color: -fx-box-border; }
+.diagram-surface:focused { -fx-border-color: -fx-focus-color; }
+.diagram-grid { -fx-stroke: rgba(128, 128, 128, 0.18); -fx-stroke-width: 1; }
+
+.diagram-shape {
+    -fx-background-color: -fx-text-background-color, derive(-fx-control-inner-background, -3%);
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 2, 1;
+    -fx-padding: 6;
+}
+.diagram-shape:ellipse { -fx-background-radius: 50%; }
+.diagram-frame {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-text-background-color;
+    -fx-padding: 0;
+}
+.diagram-frame-title {
+    -fx-background-color: -fx-control-inner-background;
+    -fx-border-color: -fx-text-background-color;
+    -fx-padding: 2 8 2 8;
+    -fx-font-weight: bold;
+}
+
+.diagram-connector-line { -fx-stroke: -fx-text-background-color; -fx-stroke-width: 1.2; }
+.diagram-connector-mark { -fx-stroke: -fx-text-background-color; -fx-stroke-width: 1.2; }
+.diagram-connector-mark.filled { -fx-fill: -fx-text-background-color; }
+.diagram-connector-mark.hollow { -fx-fill: -fx-control-inner-background; }
+.diagram-connector-label { -fx-text-fill: -fx-text-background-color; }
+.diagram-connector:selected .diagram-connector-line { -fx-stroke: -fx-accent; -fx-stroke-width: 2; }
+
+.diagram-selection { -fx-fill: transparent; -fx-stroke: -fx-accent; }
+.diagram-handle { -fx-fill: white; -fx-stroke: -fx-accent; }
+.diagram-target { -fx-fill: transparent; -fx-stroke: #2e9e4f; -fx-stroke-width: 3; }
+.diagram-attachment { -fx-fill: #2e9e4f; }
+.diagram-preview { -fx-stroke: -fx-accent; -fx-stroke-width: 1.5; -fx-stroke-dash-array: 5 4; -fx-fill: null; }
+.diagram-guide { -fx-stroke: #e0457b; }
+.diagram-rubber-band { -fx-fill: rgba(60, 120, 220, 0.12); -fx-stroke: -fx-accent; }

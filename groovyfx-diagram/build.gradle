@@ -1,0 +1,94 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/*
+ * groovyfx-diagram: an editable diagram surface for GroovyFX.
+ * A module of its own, so that applications without diagrams don't carry it.
+ */
+plugins {
+    id 'groovy'
+    id 'java-library'
+    id 'org.openjfx.javafxplugin'
+    id 'maven-publish'
+}
+
+description = 'Editable diagram surface for GroovyFX'
+
+base { archivesName = 'groovyfx-diagram' }
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(27) }
+    withSourcesJar()
+}
+
+sourceSets {
+    demo {
+        groovy.srcDirs = ['src/demo/groovy']
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    demoImplementation.extendsFrom(implementation)
+    demoRuntimeOnly.extendsFrom(runtimeOnly)
+}
+
+dependencies {
+    api project(':')
+    implementation "org.openjfx:jdk-jsobject:$groovyfx_javafxVersion:${javafx.platform.classifier}"
+    testImplementation "org.spockframework:spock-core:$groovyfx_spockVersion"
+    testImplementation 'org.apache.groovy:groovy-json'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+javafx {
+    version = groovyfx_javafxVersion
+    modules = ['javafx.controls', 'javafx.fxml', 'javafx.media', 'javafx.web', 'javafx.swing']
+    configurations = ['implementation', 'demoImplementation']
+}
+
+tasks.named('jar') {
+    manifest { attributes('Automatic-Module-Name': 'org.groovyfx.diagram') }
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
+// gradlew :groovyfx-diagram:runDiagramDemo, and -Psnapshots, -Pfire and -Pdelay as for runDemo
+tasks.register('runDiagramDemo', JavaExec) {
+    group = 'Examples'
+    description = 'Runs the diagram demo'
+    mainClass = 'demo.support.DemoRunner'
+    classpath = sourceSets.demo.runtimeClasspath + project(':').files('build/classes/groovy/demo')
+    dependsOn ':demoClasses'
+    args findProperty('demo') ?: 'demo.diagram.DiagramSurfaceDemo'
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    if (findProperty('snapshots')) {
+        systemProperty 'demo.snapshots', rootProject.file(findProperty('snapshots'))
+        systemProperty 'demo.fire', findProperty('fire') ?: ''
+        systemProperty 'demo.delay', findProperty('delay') ?: 1500
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifactId = 'groovyfx-diagram'
+            pom {
+                name = 'GroovyFX Diagram'
+                description = project.description
+                url = providers.gradleProperty('pomUrl')
+                licenses {
+                    license {
+                        name = 'The Apache License, Version 2.0'
+                        url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                    }
+                }
+            }
+        }
+    }
+}

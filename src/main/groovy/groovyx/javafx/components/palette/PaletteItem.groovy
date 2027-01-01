@@ -11,4 +11,6 @@ class PaletteItem {
     String icon        // optional iconName
     boolean enabled = true
     String tooltip
+    /** Related tools, such as other kinds of line, that the entry opens to show. */
+    List<PaletteItem> items = []
 }

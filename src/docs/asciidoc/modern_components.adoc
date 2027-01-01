@@ -172,6 +172,10 @@ paletteView(renderStrategy: "titledPane", model: myPaletteModel,
             onItemActivated: { item -> placeOnCanvas(item) })
 ----
 
+Items can be dragged out: the dragboard holds the item's `id` under `PaletteView.ITEM_FORMAT`. An item
+with `items` of its own opens to show those related tools. `icon` is a built-in icon name or an image
+on the classpath.
+
 === Stepper / Wizard (v1.2)
 
 A multi-step wizard with header indicators, content area, and Prev/Next navigation.

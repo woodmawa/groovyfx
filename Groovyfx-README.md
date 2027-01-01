@@ -17,6 +17,7 @@ Comprehensive documentation is available in the `src/docs/asciidoc` directory an
 - [Modern Components](src/docs/asciidoc/modern_components.adoc)
 - [Advanced Features](src/docs/asciidoc/advanced_features.adoc)
 - [Component Authoring (SPI)](src/docs/asciidoc/component_authoring_guide.adoc)
+- [Diagrams](src/docs/asciidoc/diagrams.adoc), in the separate `groovyfx-diagram` module
 - [Overall Architecture](src/docs/asciidoc/overall_architecture_approach.adoc)
 - [Quickstart](docs/Groovyfx-quickstart.md)
 - [Migration guide](docs/Groovyfx-migration-guide.md)
@@ -184,6 +185,12 @@ See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 ---
 
 ## Roadmap
+
+### In progress (v1.5.0)
+- `groovyfx-diagram`, a new module with an editable diagram surface: zoom, selection, moving and
+  resizing, edge snapping, stacking, grouping, connectors, and frames that let you reach what is underneath
+- `paletteView`: drag items out, and entries that open to related tools
+- 19 icons for diagrams and editing
 
 ### Completed (v1.4.0)
 - Default stylesheet for the components, light and dark, built on `-gfx-*` colours an application can override
