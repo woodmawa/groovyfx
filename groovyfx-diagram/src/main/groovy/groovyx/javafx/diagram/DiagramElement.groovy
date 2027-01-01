@@ -16,6 +16,10 @@ interface DiagramElement {
     Color getStroke()
     void setStroke(Color colour)
 
+    /** Lettering, line and corners. {@link DiagramLook#DEFAULT} leaves them all to the stylesheet; never null. */
+    DiagramLook getLook()
+    void setLook(DiagramLook look)
+
     /** Called by the surface. To select something, use {@link DiagramSurface#select}. */
     void setSelected(boolean selected)
 

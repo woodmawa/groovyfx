@@ -56,6 +56,8 @@ class DiagramConnector extends Group implements DiagramElement {
     private boolean chosen
     private final DiagramColors colours = new DiagramColors(this)
     private Color stroke
+    private DiagramLook look = DiagramLook.DEFAULT
+    private boolean dashed
 
     private final ChangeListener<Object> update = { a, b, c -> reroute() } as ChangeListener<Object>
 
@@ -218,9 +220,26 @@ class DiagramConnector extends Group implements DiagramElement {
     @Override
     void setStroke(Color colour) {
         stroke = colour
-        colours.write(['-diagram-line': colour])
+        writeLook()
     }
 
-    boolean isDashed() { !line.strokeDashArray.isEmpty() }
-    void setDashed(boolean dashed) { line.strokeDashArray.setAll(dashed ? [7d, 4d] : [] as List<Double>) }
+    @Override DiagramLook getLook() { look }
+    @Override void setLook(DiagramLook to) { look = to ?: DiagramLook.DEFAULT; writeLook() }
+
+    private void writeLook() {
+        Map<String, Object> css = ['-diagram-line': (Object) stroke, '-diagram-text': look.textColour]
+        css.putAll(look.textStyle())
+        colours.write(css)
+        String width = look.lineWidth == null ? '' : "-fx-stroke-width: $look.lineWidth;"
+        [line, startMark, endMark].each { Path p -> p.style = width }
+        writeDashes()
+    }
+
+    private void writeDashes() {
+        line.strokeDashArray.setAll(look.lineStyle != null ? look.lineStyle.dashesFor(look.lineWidth ?: 1d) : dashed ? [7d, 4d] : [] as List<Double>)
+    }
+
+    /** Whether the line is dashed by nature. A line style in the look goes before it. */
+    boolean isDashed() { dashed }
+    void setDashed(boolean dashed) { this.dashed = dashed; writeDashes() }
 }

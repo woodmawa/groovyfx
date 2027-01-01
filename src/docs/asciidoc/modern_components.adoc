@@ -334,6 +334,35 @@ dateTimePicker(value: LocalDateTime.now(), min: '2027-01-01T09:00')
 colorField(value: 'steelblue', palette: ['#1f77b4', '#ff7f0e', 'white'], showOpacity: false)
 ----
 
+`colorSelector` is for choosing in one click: named swatches, colours used lately, the default (a null value) and
+any other through a dialog. `onSelect` is called once for each choice, so a choice is one undo step.
+`colorButton` shows the colour under its icon and opens one. `ColorSelector.ask(title: 'Line colour')` is the dialog alone.
+
+[source,groovy]
+----
+colorButton(icon: 'fill', title: 'Fill colour', onSelect: { colour -> shape.fill = colour ?: Color.WHITE })
+----
+
+=== Sections, editable table, formatted text
+
+These make up a properties view. `sectionPane` lists its sections down the left and keeps the chosen one when it is
+given others with `show(General: { form() }, Look: { lookForm() })`, each made when it is first looked at.
+
+[source,groovy]
+----
+sectionPane {
+    editTable(sectionTitle: 'People', rows: team, onProblem: { status.text = it }) {
+        textColumn('Name', read: { it.name }, write: { person, text -> person.name = text })
+        choiceColumn('Role', options: ['User', 'Admin'], read: { it.role }, write: { person, role -> person.role = role })
+        checkColumn('Active', read: { it.active }, write: { person, on -> person.active = on })
+    }
+    richTextEditor(sectionTitle: 'Notes', html: notes, onCommit: { notes = it })
+}
+----
+
+Throw an `IllegalArgumentException` from `write` to refuse a value, with the message for the user. `richTextEditor`
+keeps only harmless formatting: `SimpleHtml.clean` removes scripts, pictures and anything else that could run or fetch.
+
 === Property sheet
 
 Edits an object's properties, each with an editor that suits it. With no items it lists what it can edit.
@@ -384,6 +413,7 @@ for example `./gradlew runDemo -Pdemo=PickersDemo`. `DialogDemo` and `TreeTableV
 | `CarouselDemo.groovy`     | `carousel`      | Animated slide carousel
 | `FormLayoutDemo.groovy`   | `formLayout`    | Form with validation, reset and a narrow layout
 | `PickersDemo.groovy`      | `timePicker`, `dateTimePicker`, `colorPanel`, `colorField` | Time and colour
+| `PropertiesViewDemo.groovy`| `sectionPane`, `editTable`, `colorButton`, `richTextEditor` | A properties view in sections
 | `PropertySheetDemo.groovy`| `propertySheet` | Edits the selected shape, with undo
 | `PopoverDemo.groovy`      | `popover`       | Panels beside a control
 | `UndoDemo.groovy`         | `fxaction`, `UndoManager` | One set of actions for menu, toolbar and keyboard

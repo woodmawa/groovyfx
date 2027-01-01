@@ -14,7 +14,7 @@ import javafx.scene.paint.Color
 @PackageScope
 class DiagramState {
 
-    @Canonical static class ShapeState { ShapeGeometry geometry; String groupId; Color fill, stroke }
+    @Canonical static class ShapeState { ShapeGeometry geometry; String groupId; Color fill, stroke; DiagramLook look; Map<String, Object> options }
 
     @Canonical static class ConnectorState {
         DiagramShape source, target
@@ -22,6 +22,7 @@ class DiagramState {
         List<Point2D> bends
         List<Point2D> labelOffsets
         Color stroke
+        DiagramLook look
     }
 
     // In stacking order
@@ -30,10 +31,10 @@ class DiagramState {
 
     static DiagramState of(DiagramSurface surface) {
         DiagramState state = new DiagramState()
-        surface.shapes.each { DiagramShape s -> state.shapes[s] = new ShapeState(s.geometry, s.groupId, s.fill, s.stroke) }
+        surface.shapes.each { DiagramShape s -> state.shapes[s] = new ShapeState(s.geometry, s.groupId, s.fill, s.stroke, s.look, s.options) }
         surface.connectors.each { DiagramConnector c ->
             state.connectors[c] = new ConnectorState(c.source, c.target, c.sourceAnchor, c.targetAnchor, c.bends,
-                    c.labels.collect { ConnectorLabel l -> l.offset }, c.stroke)
+                    c.labels.collect { ConnectorLabel l -> l.offset }, c.stroke, c.look)
         }
         state
     }
@@ -78,6 +79,8 @@ class DiagramState {
             s.groupId = state.groupId
             if (s.fill != state.fill) s.fill = state.fill
             if (s.stroke != state.stroke) s.stroke = state.stroke
+            if (s.look != state.look) s.look = state.look
+            s.options = state.options
         }
         connectors.each { c, state ->
             if (from.connectors[c] == state) return
@@ -87,6 +90,7 @@ class DiagramState {
             c.targetAnchor = state.targetAnchor
             c.bends = state.bends
             if (c.stroke != state.stroke) c.stroke = state.stroke
+            if (c.look != state.look) c.look = state.look
             c.labels.eachWithIndex { ConnectorLabel l, int i -> if (i < state.labelOffsets.size()) l.offset = state.labelOffsets[i] }
             c.placeLabels()
         }

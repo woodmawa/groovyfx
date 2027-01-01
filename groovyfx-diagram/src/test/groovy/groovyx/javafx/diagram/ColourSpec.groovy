@@ -6,14 +6,27 @@ package groovyx.javafx.diagram
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import groovyx.javafx.SceneGraphBuilder
+import groovyx.javafx.components.ColorSelector
+import javafx.scene.Parent
+import javafx.scene.control.Button
 import javafx.scene.control.Label
+import javafx.scene.control.Menu
 import javafx.scene.paint.Color
 
 class ColourSpec extends DiagramSpec {
 
     static final Color BLUE = Color.web('#cfe2ff'), RED = Color.web('#d93025')
 
-    static painted(DiagramShape s) { s.background.fills*.fill }
+    /** The outline and the inside. */
+    static painted(DiagramShape s) { [s.border.strokes[0].topStroke, s.background.fills[0].fill] }
+
+    static pick(Menu menu, String name) {
+        def all = []
+        def walk
+        walk = { n -> all << n; if (n instanceof Parent) n.childrenUnmodifiable.each(walk) }
+        walk(menu.items[0].content)
+        all.find { it instanceof Button && (it.text == name || it.accessibleText == name) }.fire()
+    }
 
     def "a fill colours everything selected, as one step"() {
         given:
@@ -56,7 +69,7 @@ class ColourSpec extends DiagramSpec {
     def "a filled frame is only tinted, so that what is under it shows"() {
         given: def f = frame('f', 0, 0, 300, 200)
         when: fx { f.fill = BLUE; settle() }
-        then: painted(f)[0].opacity < 0.5
+        then: painted(f)[1].opacity < 0.5
     }
 
     def "text stays readable on its fill, and the application's own style is kept"() {
@@ -100,9 +113,9 @@ class ColourSpec extends DiagramSpec {
         when: fx { surface.select(line) }
         then: fill.disable && !stroke.disable
         when:
-        fx { surface.select(a); fill.items.find { it.text == 'Blue' }.fire() }
-        then: !fill.disable && a.fill == BLUE
-        when: fx { fill.items.find { it.text == 'Default' }.fire() }
+        fx { surface.select(a); pick(fill, 'Blue') }
+        then: !fill.disable && a.fill == ColorSelector.STANDARD.Blue
+        when: fx { pick(fill, 'Default') }
         then: a.fill == null
     }
 }

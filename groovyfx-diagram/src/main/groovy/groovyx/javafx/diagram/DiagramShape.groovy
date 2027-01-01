@@ -12,6 +12,7 @@ import javafx.geometry.BoundingBox
 import javafx.geometry.Bounds
 import javafx.geometry.Point2D
 import javafx.scene.Node
+import javafx.scene.layout.Region
 import javafx.scene.layout.StackPane
 import javafx.scene.paint.Color
 
@@ -50,6 +51,8 @@ class DiagramShape extends StackPane implements DiagramElement {
     private boolean chosen
     private final DiagramColors colours = new DiagramColors(this)
     private Color fill, stroke
+    private DiagramLook look = DiagramLook.DEFAULT
+    private Map<String, Object> options = [:].asImmutable() as Map<String, Object>
 
     DiagramShape() {
         styleClass.add('diagram-shape')
@@ -69,6 +72,7 @@ class DiagramShape extends StackPane implements DiagramElement {
     void setOutline(Outline value) {
         outline = value
         pseudoClassStateChanged(ELLIPSE, value == Outline.ELLIPSE)
+        writeLook()
     }
 
     ShapeGeometry getGeometry() {
@@ -99,7 +103,11 @@ class DiagramShape extends StackPane implements DiagramElement {
         if (rx <= 0 || ry <= 0) return false
         Point2D c = getCentre()
         double dx = (x - c.x) / rx, dy = (y - c.y) / ry
-        outline == Outline.ELLIPSE ? dx * dx + dy * dy <= 1 : Math.abs(dx) <= 1 && Math.abs(dy) <= 1
+        if (outline == Outline.ELLIPSE) return dx * dx + dy * dy <= 1
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) return false
+        double round = look.corner == null || !hasCorners() ? 0 : Math.min(look.corner + tolerance, Math.min(rx, ry))
+        double inX = Math.abs(x - c.x) - (rx - round), inY = Math.abs(y - c.y) - (ry - round)
+        round <= 0 || inX <= 0 || inY <= 0 || inX * inX + inY * inY <= round * round
     }
 
     @Override
@@ -115,14 +123,67 @@ class DiagramShape extends StackPane implements DiagramElement {
 
     /** The colour inside, or null to leave it to the stylesheet. Text turns dark or light to suit. */
     Color getFill() { fill }
-    void setFill(Color colour) { fill = colour; writeColours() }
+    void setFill(Color colour) { fill = colour; writeLook() }
 
     @Override Color getStroke() { stroke }
-    @Override void setStroke(Color colour) { stroke = colour; writeColours() }
+    @Override void setStroke(Color colour) { stroke = colour; writeLook() }
 
-    private void writeColours() {
+    @Override DiagramLook getLook() { look }
+    @Override void setLook(DiagramLook to) { look = to ?: DiagramLook.DEFAULT; writeLook() }
+
+    /** Settings of the application's own for this shape, such as which parts to show. They are undone and saved with it. */
+    Map<String, Object> getOptions() { options }
+
+    /** Plain values that can be written as JSON. */
+    void setOptions(Map<String, Object> to) {
+        Map<String, Object> next = (to ?: [:]).findAll { it.value != null } as Map<String, Object>
+        if (next == options) return
+        options = next.asImmutable()
+        optionsChanged()
+    }
+
+    /** For subclasses that draw themselves by their options. */
+    protected void optionsChanged() {}
+
+    /** Whether the look's corner means anything here. */
+    boolean hasCorners() { outline == Outline.RECTANGLE }
+
+    private void writeLook() {
         Color inside = shownFill(fill)
-        colours.write(['-diagram-fill': inside, '-fx-text-background-color': DiagramColors.textOn(inside), '-diagram-line': stroke])
+        Map<String, Object> css = ['-diagram-fill': (Object) inside, '-diagram-line': stroke,
+                '-fx-text-background-color': look.textColour ?: DiagramColors.textOn(look.fadeTo == null || inside == null ? inside : inside.interpolate(look.fadeTo, 0.5d))]
+        // The outline takes its colour from the lettering, unless the lettering was given one of its own
+        if (look.textColour != null && stroke == null) css['-diagram-line'] = NORMAL_TEXT
+        css.putAll(look.textStyle())
+        css['-diagram-paint'] = look.paint(inside)
+        css.putAll(borderStyle())
+        colours.write(css)
+    }
+
+    private static final String NORMAL_TEXT = 'ladder(-fx-background, -fx-light-text-color 45%, -fx-dark-text-color 46%)'
+
+    /** The line and corners of the look as CSS. For a shape that draws its own outline this is empty, and it overrides {@link #setLook}. */
+    protected Map<String, Object> borderStyle() {
+        Map<String, Object> css = [:]
+        if (look.lineWidth != null) css['-fx-border-width'] = look.lineWidth
+        if (look.lineStyle != null) css['-fx-border-style'] = borderCss(look.lineStyle, look.lineWidth ?: 1d)
+        if (look.corner != null && hasCorners()) {
+            css['-fx-border-radius'] = look.corner
+            css['-fx-background-radius'] = look.corner
+        }
+        css
+    }
+
+    protected static String borderCss(DiagramLook.LineStyle style, double width) {
+        style == DiagramLook.LineStyle.SOLID ? 'solid inside' : "segments(${style.dashesFor(width).join(', ')}) inside line-cap ${style == DiagramLook.LineStyle.DOTTED ? 'round' : 'butt'}"
+    }
+
+    /** The colour seen inside now, whether it is the shape's own or the stylesheet's. Never null. */
+    Color getShownColour() { fill ?: colourOf(this) ?: Color.WHITE }
+
+    protected static Color colourOf(Region part) {
+        javafx.scene.paint.Paint paint = part.background?.fills ? part.background.fills[-1].fill : null
+        paint instanceof Color && ((Color) paint).opacity > 0 ? (Color) paint : null
     }
 
     /** What the shape draws for this fill. */

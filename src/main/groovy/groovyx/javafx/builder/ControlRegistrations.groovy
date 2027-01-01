@@ -18,9 +18,12 @@
 package groovyx.javafx.builder
 
 import groovy.util.Factory
+import groovyx.javafx.components.ColorButton
 import groovyx.javafx.components.ColorField
 import groovyx.javafx.components.ColorPanel
+import groovyx.javafx.components.ColorSelector
 import groovyx.javafx.components.DateTimePicker
+import groovyx.javafx.components.RichTextEditor
 import groovyx.javafx.components.TimePicker
 import groovyx.javafx.event.GroovyEventHandler
 import groovyx.javafx.factory.*
@@ -181,6 +184,14 @@ trait ControlRegistrations {
         registerFactory("dateTimePicker",           new TimePickerFactory(DateTimePicker))
         registerFactory("colorPanel",               new ColorPanelFactory(ColorPanel))
         registerFactory("colorField",               new ColorPanelFactory(ColorField))
+        // v1.5 components
+        registerFactory("colorSelector",            new ColorPanelFactory(ColorSelector))
+        registerFactory("colorButton",              new ColorPanelFactory(ColorButton))
+        registerFactory("sectionPane",              new SectionPaneFactory())
+        registerFactory("editTable",                new EditTableFactory())
+        ["text", "choice", "check"].each { String kind -> registerFactory(kind + "Column", new EditTableFactory.Column(kind)) }
+        registerFactory("richTextEditor",           new PlainNodeFactory(RichTextEditor))
+
         registerFactory("propertySheet",            new PropertySheetFactory())
         registerFactory("propertyItem",             new PropertySheetFactory.Item())
     }

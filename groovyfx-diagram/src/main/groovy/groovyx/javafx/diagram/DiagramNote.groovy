@@ -7,6 +7,7 @@ import groovy.transform.CompileStatic
 import javafx.beans.property.StringProperty
 import javafx.geometry.Pos
 import javafx.scene.control.Label
+import javafx.scene.paint.Color
 import javafx.scene.shape.ClosePath
 import javafx.scene.shape.LineTo
 import javafx.scene.shape.MoveTo
@@ -50,6 +51,21 @@ class DiagramNote extends DiagramShape {
 
     private double foldSize() { Math.min(FOLD, Math.min(getWidth(), getHeight()) / 2) }
 
+    @Override Color getShownColour() { fill ?: (paper.fill instanceof Color ? (Color) paper.fill : Color.WHITE) }
+
+    @Override boolean hasCorners() { false }
+    @Override protected Map<String, Object> borderStyle() { [:] }
+
+    /** The paper is a path, so its line is set there. */
+    @Override
+    void setLook(DiagramLook look) {
+        super.setLook(look)
+        double width = getLook().lineWidth ?: 1d
+        [paper, flap].each { Path p -> p.strokeWidth = width }
+        paper.strokeDashArray.setAll(getLook().lineStyle?.dashesFor(width) ?: [] as List<Double>)
+        requestLayout()
+    }
+
     /** The cut corner is not part of the note, so connectors stop at the fold. */
     @Override
     boolean covers(double x, double y, double tolerance) {
@@ -61,11 +77,11 @@ class DiagramNote extends DiagramShape {
     @Override
     protected void layoutChildren() {
         super.layoutChildren()
-        // Half a unit in, so that the outline is crisp and inside the box
-        double right = getWidth() - 0.5d, bottom = getHeight() - 0.5d, fold = foldSize()
-        paper.elements.setAll(new MoveTo(0.5d, 0.5d), new LineTo(right - fold, 0.5d), new LineTo(right, 0.5d + fold),
-                new LineTo(right, bottom), new LineTo(0.5d, bottom), new ClosePath())
-        flap.elements.setAll(new MoveTo(right - fold, 0.5d), new LineTo(right - fold, 0.5d + fold),
-                new LineTo(right, 0.5d + fold), new ClosePath())
+        // Half the line's width in, so that the outline is crisp and inside the box
+        double edge = (getLook().lineWidth ?: 1d) / 2, right = getWidth() - edge, bottom = getHeight() - edge, fold = foldSize()
+        paper.elements.setAll(new MoveTo(edge, edge), new LineTo(right - fold, edge), new LineTo(right, edge + fold),
+                new LineTo(right, bottom), new LineTo(edge, bottom), new ClosePath())
+        flap.elements.setAll(new MoveTo(right - fold, edge), new LineTo(right - fold, edge + fold),
+                new LineTo(right, edge + fold), new ClosePath())
     }
 }

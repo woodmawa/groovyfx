@@ -8,7 +8,7 @@ import groovy.transform.PackageScope
 import javafx.scene.Node
 import javafx.scene.paint.Color
 
-/** The colours an element was given, kept in its inline style beside whatever the application put there. */
+/** The colours and look an element was given, kept in its inline style beside whatever the application put there. */
 @CompileStatic
 @PackageScope
 class DiagramColors {
@@ -17,9 +17,10 @@ class DiagramColors {
 
     DiagramColors(Node node) { this.node = node }
 
-    void write(Map<String, Color> colours) {
+    /** Colours, or CSS as it stands. Null is left out. */
+    void write(Map<String, ?> colours) {
         String own = (node.style ?: '').replace(written, '')
-        String next = colours.findAll { it.value != null }.collect { name, colour -> "$name: ${css(colour)};" }.join(' ')
+        String next = colours.findAll { it.value != null }.collect { name, value -> "$name: ${value instanceof Color ? css((Color) value) : value};" }.join(' ')
         if (next && own && !own.trim().endsWith(';')) next = '; ' + next
         written = next
         node.style = own + next

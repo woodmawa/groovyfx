@@ -203,6 +203,8 @@ See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 - `timePicker` and `dateTimePicker`
 - `colorPanel` and `colorField`
 - `propertySheet`
+- `colorSelector` and `colorButton`
+- `sectionPane`, `editTable` and `richTextEditor`
 - Fixes to `checkTreeView`, `dataGrid`, `numberField`, `currencyField` and check boxes in forms
 - `runDemo` Gradle task: `./gradlew runDemo -Pdemo=PickersDemo`
 - CI set up for Linux, Windows and macOS

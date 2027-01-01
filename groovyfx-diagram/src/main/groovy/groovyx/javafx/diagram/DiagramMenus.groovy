@@ -5,108 +5,117 @@ package groovyx.javafx.diagram
 
 import groovy.transform.CompileStatic
 import groovyx.javafx.appsupport.Action
-import groovyx.javafx.appsupport.Dialogs
-import groovyx.javafx.components.ColorPanel
+import groovyx.javafx.components.ColorButton
+import groovyx.javafx.components.ColorSelector
 import javafx.beans.InvalidationListener
-import javafx.scene.control.ButtonType
+import javafx.beans.value.ChangeListener
+import javafx.scene.control.Button
+import javafx.scene.control.CheckBox
 import javafx.scene.control.ContextMenu
-import javafx.scene.control.Dialog
+import javafx.scene.control.CustomMenuItem
 import javafx.scene.control.Menu
-import javafx.scene.control.MenuButton
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SeparatorMenuItem
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.paint.Color
-import javafx.scene.shape.Rectangle
 
 /** Ready-made menus for a {@link DiagramSurface}. They act on whatever is selected. */
 @CompileStatic
 final class DiagramMenus {
 
-    /** Pale enough for text to be read on them. */
-    static final Map<String, Color> FILLS = named(White: '#ffffff', Grey: '#e4e7eb', Yellow: '#fff3b0', Amber: '#ffe2a8',
-            Red: '#ffd0cc', Green: '#cdebc8', Blue: '#cfe2ff', Lilac: '#dccfff')
-
-    /** Strong enough to be seen on a light or a dark diagram. */
-    static final Map<String, Color> LINES = named(Grey: '#80868b', Amber: '#c77700', Red: '#d93025', Green: '#2e9e4f',
-            Blue: '#3b82e0', Purple: '#8e5bd6')
-
     private DiagramMenus() {}
-
-    private static Map<String, Color> named(Map<String, String> colours) {
-        colours.collectEntries { String name, String web -> [name, Color.web(web)] }.asImmutable() as Map<String, Color>
-    }
-
-    /** Colours for the inside of the selected shapes. */
-    static List<MenuItem> fillItems(DiagramSurface surface) {
-        items(surface, 'Fill colour', FILLS, { Color c -> surface.fillSelection(c) }) { surface.selectedShapes.findResult { it.fill } }
-    }
-
-    /** Colours for the selected connectors and the outlines of the selected shapes. */
-    static List<MenuItem> lineItems(DiagramSurface surface) {
-        items(surface, 'Line colour', LINES, { Color c -> surface.strokeSelection(c) }) { surface.selection.findResult { it.stroke } }
-    }
-
-    private static List<MenuItem> items(DiagramSurface surface, String title, Map<String, Color> colours, Closure apply, Closure<Color> now) {
-        List<MenuItem> items = []
-        colours.each { String name, Color colour ->
-            Rectangle sample = new Rectangle(20, 12, colour)
-            sample.stroke = Color.GRAY
-            MenuItem item = new MenuItem(name, sample)
-            item.setOnAction { apply.call(colour) }
-            items << item
-        }
-        MenuItem other = new MenuItem('More colours…')
-        other.setOnAction {
-            Color picked = ask(surface, title, now.call() ?: colours.values().first())
-            if (picked != null) apply.call(picked)
-        }
-        MenuItem standard = new MenuItem('Default')
-        standard.setOnAction { apply.call((Color) null) }
-        items << new SeparatorMenuItem() << other << standard
-        items
-    }
-
-    private static Color ask(DiagramSurface surface, String title, Color start) {
-        ColorPanel panel = new ColorPanel()
-        panel.showOpacity = false
-        panel.value = start
-        Dialog<ButtonType> dialog = new Dialog<>()
-        dialog.title = title
-        dialog.dialogPane.content = panel
-        dialog.dialogPane.buttonTypes.addAll(ButtonType.OK, ButtonType.CANCEL)
-        Dialogs.prepare(dialog, surface)
-        dialog.showAndWait().orElse(null) == ButtonType.OK ? panel.value : null
-    }
 
     /** A submenu that is only enabled while there is something selected to colour. */
     static Menu fillMenu(DiagramSurface surface) {
         Menu menu = new Menu('Fill colour')
-        menu.items.addAll(fillItems(surface))
+        menu.items.add(inMenu(fillSelector(surface)))
         whileUsable(surface) { boolean shapes, boolean any -> menu.disable = !shapes }
         menu
     }
 
     static Menu lineMenu(DiagramSurface surface) {
         Menu menu = new Menu('Line colour')
-        menu.items.addAll(lineItems(surface))
+        menu.items.add(inMenu(lineSelector(surface)))
         whileUsable(surface) { boolean shapes, boolean any -> menu.disable = !any }
         menu
     }
 
-    /** The same menus as buttons for a toolbar. */
-    static MenuButton fillButton(DiagramSurface surface) {
-        MenuButton button = new MenuButton('Fill')
-        button.items.addAll(fillItems(surface))
+    /** The same as buttons for a toolbar. */
+    static ColorButton fillButton(DiagramSurface surface) {
+        ColorButton button = new ColorButton(icon: 'fill', title: 'Fill colour', text: 'Fill')
+        setUpFill(button.selector, surface)
+        button.selector.onSelect = { Color c -> button.popover.hide(); fill(surface, c, button.selector) }
+        follow(surface) { button.value = firstFill(surface) }
         whileUsable(surface) { boolean shapes, boolean any -> button.disable = !shapes }
         button
     }
 
-    static MenuButton lineButton(DiagramSurface surface) {
-        MenuButton button = new MenuButton('Line')
-        button.items.addAll(lineItems(surface))
+    static ColorButton lineButton(DiagramSurface surface) {
+        ColorButton button = new ColorButton(icon: 'stroke', title: 'Line colour', text: 'Line')
+        button.onSelect = { Color c -> surface.strokeSelection(c) }
+        follow(surface) { button.value = surface.selection.findResult { DiagramElement e -> e.stroke } }
         whileUsable(surface) { boolean shapes, boolean any -> button.disable = !any }
         button
+    }
+
+    // ---- colours
+
+    private static ColorSelector fillSelector(DiagramSurface surface) {
+        ColorSelector selector = new ColorSelector(title: 'Fill colour')
+        setUpFill(selector, surface)
+        selector.onSelect = { Color c -> fill(surface, c, selector) }
+        follow(surface) { selector.value = firstFill(surface) }
+        selector
+    }
+
+    private static ColorSelector lineSelector(DiagramSurface surface) {
+        ColorSelector selector = new ColorSelector(title: 'Line colour')
+        selector.onSelect = { Color c -> surface.strokeSelection(c) }
+        follow(surface) { selector.value = surface.selection.findResult { DiagramElement e -> e.stroke } }
+        selector
+    }
+
+    private static Color firstFill(DiagramSurface surface) { DiagramLooks.solid(surface.selectedShapes.findResult { DiagramShape s -> s.fill }) }
+
+    /** What a fill offers besides its colour. */
+    private static void setUpFill(ColorSelector selector, DiagramSurface surface) {
+        CheckBox match = new CheckBox('Change line colour to match')
+        match.id = 'matchLine'
+        selector.addExtra(match)
+        Button more = new Button('Gradient and transparency\u2026')
+        more.styleClass.setAll('button', 'groovyfx-colour-command')
+        more.maxWidth = Double.MAX_VALUE
+        more.setOnAction {
+            selector.beforeDialog?.call()
+            DiagramLooks.askFade(surface)
+        }
+        selector.children.add(more)
+    }
+
+    private static void fill(DiagramSurface surface, Color colour, ColorSelector selector) {
+        CheckBox match = (CheckBox) selector.lookup('#matchLine') ?: (CheckBox) selector.children.find { it.id == 'matchLine' }
+        DiagramLooks.fill(surface, colour, match.selected)
+    }
+
+    private static MenuItem inMenu(ColorSelector selector) {
+        CustomMenuItem item = new CustomMenuItem(selector, false)     // a click between the swatches leaves it open
+        Closure close = {
+            ContextMenu menu = item.parentPopup
+            while (menu?.ownerWindow instanceof ContextMenu) menu = (ContextMenu) menu.ownerWindow
+            menu?.hide()
+        }
+        selector.beforeDialog = close
+        Closure choose = selector.onSelect
+        selector.onSelect = { Color c -> close.call(); choose.call(c) }
+        item
+    }
+
+    /** Run now, and whenever the selection or anything on the surface changes. */
+    private static void follow(DiagramSurface surface, Closure update) {
+        InvalidationListener listener = { update.call() } as InvalidationListener
+        surface.selection.addListener(listener)
+        surface.revisionProperty().addListener({ a, b, c -> update.call() } as ChangeListener<Number>)
+        update.call()
     }
 
     private static void whileUsable(DiagramSurface surface, Closure update) {

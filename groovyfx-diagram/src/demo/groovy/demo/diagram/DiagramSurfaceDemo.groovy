@@ -10,6 +10,7 @@ import groovyx.javafx.diagram.DiagramConnector
 import groovyx.javafx.components.PaletteView
 import groovyx.javafx.diagram.DiagramFrame
 import groovyx.javafx.diagram.DiagramMenus
+import groovyx.javafx.diagram.LookPane
 import groovyx.javafx.diagram.DiagramNote
 import groovyx.javafx.diagram.DiagramShape
 import javafx.scene.control.Label
@@ -55,7 +56,8 @@ GroovyFX.start {
                             diagramShape(id: 'basket', x: 40, y: 190, width: 120, height: 60) { label('Basket') }
                             diagramShape(id: 'gateway', x: 260, y: 60, width: 130, height: 330) { label('Shop gateway') }
                             diagramShape(id: 'proxy', x: 160, y: 300, width: 100, height: 40) { label('Orders proxy') }
-                            diagramShape(id: 'stock', x: 560, y: 110, width: 130, height: 60) { label('Stock') }
+                            diagramShape(id: 'stock', x: 560, y: 110, width: 130, height: 60, fill: '#cfe2ff',
+                                         look: [corner: 12, fadeTo: 'white', bold: true, lineWidth: 2]) { label('Stock') }
                             diagramShape(id: 'payment', x: 560, y: 300, width: 130, height: 60) { label('Payment') }
                             diagramShape(id: 'customer', x: 70, y: 440, width: 130, height: 60, outline: 'ellipse') { label('Customer') }
                             diagramNote('Drag from the palette, or pick a tool and draw', id: 'tip', x: 260, y: 430, width: 180, height: 60)
@@ -67,7 +69,7 @@ GroovyFX.start {
                             diagramConnector(from: 'customer', to: 'basket', sourceMark: 'filled_diamond')
                         }
                     }
-                    bottom { label(id: 'status', padding: 8) }
+                    bottom { vbox(id: 'foot') { label(id: 'status', padding: 8) } }
                 }
             }
         }
@@ -104,9 +106,9 @@ GroovyFX.start {
         palette.stripActions = [surface.zoomInAction, surface.zoomOutAction]
         DiagramMenus.install(surface)      // the right-click menu
         def fill = DiagramMenus.fillButton(surface), line = DiagramMenus.lineButton(surface)
-        fill.graphic = icon(iconName: 'fill')
-        line.graphic = icon(iconName: 'stroke')
         bar.items.addAll(fill, line, separator())
+
+        foot.children.add(0, new LookPane(surface).tap { padding = new javafx.geometry.Insets(8) })
 
         def snap = checkBox('Snap to grid')
         snap.selectedProperty().bindBidirectional(surface.snapToGridProperty())

@@ -154,6 +154,27 @@
 .groovyfx-colour-swatch:selected { -fx-border-color: -gfx-accent; -fx-border-width: 3; }
 .groovyfx-colour-heading { -fx-text-fill: -gfx-text-muted; -fx-font-size: 0.9em; }
 
+.groovyfx-colour-command { -fx-background-color: transparent; -fx-alignment: center-left; -fx-padding: 4 6 4 6; -fx-background-radius: 3; -fx-text-fill: -gfx-text; }
+.groovyfx-colour-command:hover, .groovyfx-colour-command:focused { -fx-background-color: -gfx-surface-alt; }
+.groovyfx-colour-command:selected { -fx-font-weight: bold; }
+.groovyfx-color-button { -fx-padding: 3 6 3 6; }
+
+/* ---- Sections ---- */
+.groovyfx-section-list { -fx-background-color: -gfx-surface-alt; -fx-background: -gfx-surface-alt; -fx-padding: 0; -fx-background-insets: 0; }
+.groovyfx-section-tabs { -fx-background-color: -gfx-surface-alt; -fx-border-color: transparent -gfx-border transparent transparent; }
+.groovyfx-section-tab {
+    -fx-background-color: transparent; -fx-background-radius: 0; -fx-background-insets: 0;
+    -fx-alignment: center-left; -fx-padding: 5 14 5 11; -fx-text-fill: -gfx-text;
+    -fx-border-color: transparent; -fx-border-width: 0 0 0 3;
+}
+.groovyfx-section-tab:hover { -fx-background-color: -gfx-border; }
+.groovyfx-section-tab:selected { -fx-background-color: -gfx-surface; -fx-border-color: -gfx-accent; -fx-font-weight: bold; }
+.groovyfx-section-tab:focus-visible { -fx-border-color: -gfx-accent; -fx-border-width: 1 1 1 3; }
+
+/* ---- Editable table ---- */
+.groovyfx-edit-table .table-cell .text-field, .groovyfx-edit-table .table-cell .combo-box { -fx-padding: 1 4 1 4; }
+.groovyfx-edit-table .table-cell .check-box { -fx-padding: 0; }
+
 /* ---- Property sheet ---- */
 .groovyfx-property-sheet { -fx-background-color: -gfx-surface; }
 .groovyfx-property-category {

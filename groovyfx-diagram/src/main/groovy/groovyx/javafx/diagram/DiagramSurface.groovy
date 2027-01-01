@@ -10,6 +10,8 @@ import groovyx.javafx.appsupport.UndoManager
 import groovyx.javafx.components.PaletteView
 import javafx.beans.InvalidationListener
 import javafx.beans.property.BooleanProperty
+import javafx.beans.property.ReadOnlyIntegerProperty
+import javafx.beans.property.ReadOnlyIntegerWrapper
 import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -230,13 +232,21 @@ class DiagramSurface extends Region {
         }
         refreshActions()
         requestLayout()
+        revision.set(revision.get() + 1)
         edit
     }
+
+    private final ReadOnlyIntegerWrapper revision = new ReadOnlyIntegerWrapper(this, 'revision')
+
+    /** Goes up after every edit, undo and redo. Listen to it to keep something beside the diagram up to date. */
+    ReadOnlyIntegerProperty revisionProperty() { revision.readOnlyProperty }
+    int getRevision() { revision.get() }
 
     private void changedOutside() {
         dropMissingFromSelection()
         refreshActions()
         requestLayout()
+        revision.set(revision.get() + 1)
     }
 
     private void dropMissingFromSelection() {
@@ -332,6 +342,20 @@ class DiagramSurface extends Region {
     /** Colour the selected connectors and the outlines of the selected shapes. Null is the stylesheet's colour. */
     void strokeSelection(Color colour) {
         edit('Line colour') { selection.each { it.stroke = colour } }
+    }
+
+    /**
+     * Change the look of everything selected as one undo step: {@code surface.changeLook('Bold', bold: true)}.
+     * Null for a property leaves it to the stylesheet.
+     */
+    void changeLook(Map<String, ?> values, String label) {
+        edit(label) { selection.each { DiagramElement e -> e.look = e.look.change(values) } }
+    }
+
+    /** Change the application's own settings of the selected shapes, or of those given. Null takes one away. */
+    void changeOptions(Map<String, ?> values, String label, Collection<? extends DiagramShape> of = selectedShapes) {
+        List<DiagramShape> chosen = new ArrayList<DiagramShape>(of)
+        edit(label) { chosen.each { DiagramShape s -> s.options = (s.options + values) as Map<String, Object> } }
     }
 
     // ---- tools
@@ -473,14 +497,19 @@ class DiagramSurface extends Region {
     Map<String, Object> saveLayout() {
         List<Map<String, Object>> shapeList = shapes.collect { DiagramShape s ->
             ShapeGeometry g = s.geometry
-            ([id: s.id, x: g.x(), y: g.y(), width: g.width(), height: g.height(), group: s.groupId,
+            Map<String, Object> saved = ([id: s.id, x: g.x(), y: g.y(), width: g.width(), height: g.height(), group: s.groupId,
               fill: s.fill?.toString(), stroke: s.stroke?.toString()] as Map<String, Object>)
+            if (!s.look.default) saved.look = s.look.toMap()
+            if (s.options) saved.options = new LinkedHashMap<String, Object>(s.options)
+            saved
         }
         List<Map<String, Object>> connectorList = connectors.collect { DiagramConnector c ->
-            ([id: c.id, source: c.source?.id, target: c.target?.id,
+            Map<String, Object> saved = ([id: c.id, source: c.source?.id, target: c.target?.id,
               sourceAnchor: pair(c.sourceAnchor), targetAnchor: pair(c.targetAnchor),
               bends: c.bends.collect { pair(it) }, labels: c.labels.collect { pair(it.offset) },
               stroke: c.stroke?.toString()] as Map<String, Object>)
+            if (!c.look.default) saved.look = c.look.toMap()
+            saved
         }
         ([shapes: shapeList, connectors: connectorList] as Map<String, Object>)
     }
@@ -497,6 +526,8 @@ class DiagramSurface extends Region {
             s.groupId = (String) m.group
             s.fill = DiagramColors.parse(m.fill)
             s.stroke = DiagramColors.parse(m.stroke)
+            s.look = look(m.look)
+            s.options = (Map<String, Object>) m.options
         }
         arrangeShapes(order + (shapes - order))
         Map<String, DiagramConnector> lines = connectors.findAll { it.id != null }.collectEntries { [it.id, it] } as Map<String, DiagramConnector>
@@ -508,12 +539,19 @@ class DiagramSurface extends Region {
             c.sourceAnchor = point(m.sourceAnchor)
             c.targetAnchor = point(m.targetAnchor)
             c.stroke = DiagramColors.parse(m.stroke)
+            c.look = look(m.look)
             c.bends = ((List) m.bends).collect { point(it) }
             List offsets = (List) m.labels
             c.labels.eachWithIndex { ConnectorLabel l, int i -> if (i < offsets.size()) l.offset = point(offsets[i]) }
             c.placeLabels()
         }
         requestLayout()
+    }
+
+    /** What a newer version may have added is left out rather than refused. */
+    private static DiagramLook look(Object saved) {
+        Map<String, Object> m = (Map<String, Object>) saved
+        m ? new DiagramLook(m.subMap(DiagramLook.NAMES).findAll { it.value != null } as Map<String, Object>) : DiagramLook.DEFAULT
     }
 
     private static List<Double> pair(Point2D p) { p == null ? null : [p.x, p.y] }

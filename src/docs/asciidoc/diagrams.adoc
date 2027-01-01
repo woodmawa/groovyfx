@@ -109,6 +109,28 @@ DiagramMenus.install(surface)                    // a right-click menu with both
 toolBar.items.addAll(DiagramMenus.fillButton(surface), DiagramMenus.lineButton(surface))
 ----
 
+Both buttons and menus open a `colorSelector` with the same swatches, recent colours, default and custom colour.
+The one for fills can change the line to match, and has a gradient and how transparent it is.
+
+== Lettering, lines and corners
+
+The rest of how an element is drawn is its `look`: font, size, bold, italic, text colour, line width and style,
+corners, and a second colour for the fill to fade to. A look never changes; `change` gives another one.
+
+[source,groovy]
+----
+diagramShape(id: 'shop', look: [bold: true, lineWidth: 2, lineStyle: 'dashed', corner: 8]) { label('Shop') }
+surface.changeLook('Bold', bold: true)           // everything selected, as one undo step; null is the stylesheet's
+borderPane.bottom = new LookPane(surface)        // all of it in one pane, with colours and transparency
+----
+
+Settings of your own for a shape, such as which parts it shows, go in its `options`, with
+`surface.changeOptions('Show titles', titles: true)`. Override `optionsChanged` to draw by them.
+Looks and options are undone and saved with the layout.
+
+In the stylesheet the outline is the shape's border, and the inside is painted with `-diagram-paint`, which is
+`-diagram-fill` unless it fades.
+
 == Shapes of your own
 
 Subclass `DiagramShape` and override `covers` to say where its body is. Connectors stop at its edge.

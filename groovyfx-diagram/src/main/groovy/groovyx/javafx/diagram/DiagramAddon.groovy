@@ -74,6 +74,7 @@ class DiagramAddon implements SceneGraphAddon {
             if (attributes.outline != null) shape.outline = DiagramShape.Outline.valueOf(attributes.remove('outline').toString().toUpperCase())
             if (attributes.fill != null) shape.fill = DiagramColors.parse(attributes.remove('fill'))
             if (attributes.stroke != null) shape.stroke = DiagramColors.parse(attributes.remove('stroke'))
+            if (attributes.look != null) shape.look = new DiagramLook(attributes.remove('look'))
             shape
         }
 
@@ -95,6 +96,7 @@ class DiagramAddon implements SceneGraphAddon {
                 if (attributes[key] != null) connector[key] = DiagramConnector.Mark.valueOf(attributes.remove(key).toString().toUpperCase())
             }
             if (attributes.stroke != null) connector.stroke = DiagramColors.parse(attributes.remove('stroke'))
+            if (attributes.look != null) connector.look = new DiagramLook(attributes.remove('look'))
             if (attributes.bends != null) connector.bends = attributes.remove('bends').collect { new Point2D(it[0], it[1]) }
             connector
         }
