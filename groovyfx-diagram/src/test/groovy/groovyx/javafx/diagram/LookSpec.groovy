@@ -161,4 +161,19 @@ class LookSpec extends DiagramSpec {
         then: pane.disabled
         cleanup: fx { window.close() }
     }
+
+    def "what marks the selection has its colours in the very first frame"() {
+        given:
+        def s = shape('a', 100, 100)
+        when: "it is drawn while laying out, when the styles of the frame are already done"
+        def marks = fx {
+            surface.select([s])
+            surface.requestLayout()
+            surface.layout()
+            surface.lookupAll('.diagram-selection').toList() + surface.lookupAll('.diagram-handle').toList()
+        }
+        then:
+        marks.size() > 4
+        marks.every { it.fill != javafx.scene.paint.Color.BLACK }
+    }
 }

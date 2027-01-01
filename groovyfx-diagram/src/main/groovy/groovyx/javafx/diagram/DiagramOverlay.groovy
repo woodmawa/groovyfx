@@ -102,6 +102,8 @@ class DiagramOverlay extends Group {
         }
         if (rubberBand != null) drawn << box(rubberBand, 'diagram-rubber-band')
         getChildren().setAll(drawn)
+        // drawn while laying out, after this frame's styles were worked out: without this they are black for a frame
+        applyCss()
     }
 
     private Rectangle box(Bounds b, String style) {
