@@ -175,6 +175,27 @@ class PaletteViewSpec extends Specification {
         then: !marked(shapes)
     }
 
+    def "the strip's arrow is the active tool whenever no other is"() {
+        given:
+        def zoomed = 0
+        def zoom = new groovyx.javafx.appsupport.Action(name: "Zoom in", icon: "zoomIn", onAction: { zoomed++ })
+        def pv = new PaletteView(renderStrategy: strategy, selectTools: true, model: toolbox(), stripActions: [zoom])
+        def strip = strategy == PaletteView.RenderStrategy.TREE_VIEW ? pv.top.children[0] : pv.top
+        def (arrow, zoomIn) = strip.items
+
+        expect: arrow.selected
+        when: pv.selectedTool = pv.model.groups[0].items[0]
+        then: !arrow.selected
+        when: arrow.fire()
+        then: arrow.selected && pv.selectedTool == null
+        when: "it is clicked while it is already active"
+        arrow.fire()
+        then: arrow.selected
+        when: zoomIn.fire()
+        then: zoomed == 1
+        where: strategy << PaletteView.RenderStrategy.values()
+    }
+
     def "without selectTools a click is only a button press"() {
         given: def pv = new PaletteView(renderStrategy: "TITLED_PANE" as PaletteView.RenderStrategy, model: toolbox())
         when: pv.itemButtons.values().each { it.fire() }

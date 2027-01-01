@@ -7,19 +7,21 @@ import groovy.transform.Canonical
 import groovy.transform.CompileStatic
 import groovy.transform.PackageScope
 import javafx.geometry.Point2D
+import javafx.scene.paint.Color
 
 /** What a surface looked like at one moment. Two of these make an undo step. */
 @CompileStatic
 @PackageScope
 class DiagramState {
 
-    @Canonical static class ShapeState { ShapeGeometry geometry; String groupId }
+    @Canonical static class ShapeState { ShapeGeometry geometry; String groupId; Color fill, stroke }
 
     @Canonical static class ConnectorState {
         DiagramShape source, target
         Point2D sourceAnchor, targetAnchor
         List<Point2D> bends
         List<Point2D> labelOffsets
+        Color stroke
     }
 
     // In stacking order
@@ -28,10 +30,10 @@ class DiagramState {
 
     static DiagramState of(DiagramSurface surface) {
         DiagramState state = new DiagramState()
-        surface.shapes.each { DiagramShape s -> state.shapes[s] = new ShapeState(s.geometry, s.groupId) }
+        surface.shapes.each { DiagramShape s -> state.shapes[s] = new ShapeState(s.geometry, s.groupId, s.fill, s.stroke) }
         surface.connectors.each { DiagramConnector c ->
             state.connectors[c] = new ConnectorState(c.source, c.target, c.sourceAnchor, c.targetAnchor, c.bends,
-                    c.labels.collect { ConnectorLabel l -> l.offset })
+                    c.labels.collect { ConnectorLabel l -> l.offset }, c.stroke)
         }
         state
     }
@@ -74,6 +76,8 @@ class DiagramState {
             if (from.shapes[s] == state) return
             s.geometry = state.geometry
             s.groupId = state.groupId
+            if (s.fill != state.fill) s.fill = state.fill
+            if (s.stroke != state.stroke) s.stroke = state.stroke
         }
         connectors.each { c, state ->
             if (from.connectors[c] == state) return
@@ -82,6 +86,7 @@ class DiagramState {
             c.sourceAnchor = state.sourceAnchor
             c.targetAnchor = state.targetAnchor
             c.bends = state.bends
+            if (c.stroke != state.stroke) c.stroke = state.stroke
             c.labels.eachWithIndex { ConnectorLabel l, int i -> if (i < state.labelOffsets.size()) l.offset = state.labelOffsets[i] }
             c.placeLabels()
         }

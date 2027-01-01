@@ -3,12 +3,18 @@
  */
 package groovyx.javafx.diagram
 
+import javafx.scene.paint.Color
+
 /** Something on a {@link DiagramSurface} that can be selected: a shape or a connector. */
 interface DiagramElement {
 
     String getId()
 
     boolean isSelected()
+
+    /** The colour of the line or outline, or null to leave it to the stylesheet. */
+    Color getStroke()
+    void setStroke(Color colour)
 
     /** Called by the surface. To select something, use {@link DiagramSurface#select}. */
     void setSelected(boolean selected)

@@ -82,6 +82,8 @@ class Icon extends StackPane {
             "line": "M3.3 19.3l16 -16l1.4 1.4l-16 16z",
             "arrow": "M3.3 19.3L16.6 6H10V4H20V14H18V7.4L4.7 20.7z",
             "elbow": "M3 5h10v12h4v-3l5 4l-5 4v-3h-6v-12h-8z",
+            "fill": "M12 2.5C9 7 5.5 10.6 5.5 14.6a6.5 6.5 0 0 0 13 0C18.5 10.6 15 7 12 2.5z",
+            "stroke": "M4 13L14 3l4 4L8 17H4z M3 19h18v3h-18z",
             "copy": "M8 7h12v14h-12z M10 9v10h8v-10z M4 3h11v2h-9v12h-2z",
             "paste": "M5 4h4v-2h6v2h4v17h-14z M7 6v13h10v-13h-2v2h-6v-2z",
             "note": "M4 3h12l4 4v14h-16z M6 5v14h12v-10h-4v-4z"

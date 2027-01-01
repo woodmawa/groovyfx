@@ -56,6 +56,7 @@ class DiagramGestures {
     private Closure connectorFactory
     private Object placing
     private boolean sticky
+    Cursor toolCursor = Cursor.CROSSHAIR
     final ReadOnlyBooleanWrapper armed = new ReadOnlyBooleanWrapper(false)
 
     private final Timeline edgeScroll
@@ -87,7 +88,7 @@ class DiagramGestures {
         connecting = true
         connectorFactory = factory
         this.sticky = sticky
-        surface.cursor = Cursor.CROSSHAIR
+        surface.cursor = toolCursor
         armed.set(true)
     }
 
@@ -95,7 +96,7 @@ class DiagramGestures {
         reset()
         placing = data
         this.sticky = sticky
-        surface.cursor = Cursor.CROSSHAIR
+        surface.cursor = toolCursor
         armed.set(true)
     }
 
@@ -103,6 +104,11 @@ class DiagramGestures {
         reset()
         surface.cursor = Cursor.DEFAULT
         armed.set(false)
+    }
+
+    void setToolCursor(Cursor cursor) {
+        toolCursor = cursor
+        if (armed.get()) surface.cursor = cursor
     }
 
     private void reset() {

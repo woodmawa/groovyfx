@@ -7,7 +7,9 @@ import groovyx.javafx.components.palette.PaletteGroup
 import groovyx.javafx.components.palette.PaletteItem
 import groovyx.javafx.components.palette.PaletteModel
 import groovyx.javafx.diagram.DiagramConnector
+import groovyx.javafx.components.PaletteView
 import groovyx.javafx.diagram.DiagramFrame
+import groovyx.javafx.diagram.DiagramMenus
 import groovyx.javafx.diagram.DiagramNote
 import groovyx.javafx.diagram.DiagramShape
 import javafx.scene.control.Label
@@ -20,13 +22,11 @@ import static groovyx.javafx.diagram.DiagramConnector.Routing
  * Drag things in from the palette, connect, line up, group, stack and undo.
  *
  * To try the frame: pick Line, then drag from Basket to Stock, which is underneath the alt frame.
- * Or drop a colour on Stock.
+ * For colours, select some shapes or lines and right-click, or use Fill and Line at the top.
  */
 GroovyFX.start {
     SceneGraphBuilder sgb = delegate as SceneGraphBuilder
     sgb.with {
-        def colours = [amber: '#ffe2a8', green: '#cdebc8', blue: '#cfe2ff']
-
         def tools = new PaletteModel(groups: [
             new PaletteGroup(label: 'Shapes', items: [
                 new PaletteItem(id: 'box', label: 'Box', icon: 'box', tooltip: 'Click, then click or drag on the diagram. Or drag it there.', items: [
@@ -37,11 +37,7 @@ GroovyFX.start {
                 new PaletteItem(id: 'line', label: 'Line', icon: 'line', items: [
                     new PaletteItem(id: 'arrow', label: 'Arrow', icon: 'arrow'),
                     new PaletteItem(id: 'elbow', label: 'Right-angled', icon: 'elbow'),
-                    new PaletteItem(id: 'owns', label: 'Diamond', icon: 'line')])]),
-            new PaletteGroup(label: 'Colours', items: colours.keySet().collect {
-                new PaletteItem(id: it, label: it.capitalize(), tooltip: 'Click, then click a shape. Or drag it there.')
-            })])
-
+                    new PaletteItem(id: 'owns', label: 'Diamond', icon: 'line')])])])
         def lines = [
             line : { from, to -> new DiagramConnector(from, to) },
             arrow: { from, to -> new DiagramConnector(from, to).tap { targetMark = Mark.ARROW; dashed = true; addLabel('uses') } },
@@ -78,17 +74,8 @@ GroovyFX.start {
 
         def describe
 
-        // What the palette drops. A colour needs a shape to land on, and is told which one is under it.
-        surface.dropRule = { drop -> drop.data in colours.keySet() }
+        // What the palette drops
         surface.onDrop = { drop ->
-            if (drop.data in colours.keySet()) {
-                def shape = drop.target
-                if (shape) {
-                    def was = shape.style, now = "-fx-text-background-color: #1f2328; -diagram-fill: ${colours[drop.data]};".toString()
-                    surface.undoManager.execute('Colour', { shape.style = now }, { shape.style = was })
-                }
-                return null
-            }
             switch (drop.data) {
                 case 'box': return new DiagramShape(0, 0, 120, 60, new Label('Box'))
                 case 'oval': return new DiagramShape(0, 0, 120, 60, new Label('Oval')).tap { outline = DiagramShape.Outline.ELLIPSE }
@@ -99,6 +86,7 @@ GroovyFX.start {
 
         // A click picks a tool up instead. It stays highlighted until it is used, or put down with Escape or another click.
         palette.selectedToolProperty().addListener({ obs, was, tool ->
+            surface.toolCursor = PaletteView.cursorFor(tool)
             if (!tool) surface.disarm()
             else if (lines[tool.id]) surface.armConnect(lines[tool.id])
             else surface.armPlace(tool.id)
@@ -109,10 +97,17 @@ GroovyFX.start {
 
         surface.with { s ->
             [undoManager.undoAction, undoManager.redoAction, null, deleteAction, groupAction, ungroupAction, toFrontAction,
-             toBackAction, null, zoomOutAction, zoomInAction, zoomToFitAction].each {
+             toBackAction, null, zoomToFitAction].each {
                 bar.items.add(it ? iconButton(it, contentDisplay: 'GRAPHIC_ONLY', tooltip: new Tooltip(it.name)) : separator())
             }
         }
+        palette.stripActions = [surface.zoomInAction, surface.zoomOutAction]
+        DiagramMenus.install(surface)      // the right-click menu
+        def fill = DiagramMenus.fillButton(surface), line = DiagramMenus.lineButton(surface)
+        fill.graphic = icon(iconName: 'fill')
+        line.graphic = icon(iconName: 'stroke')
+        bar.items.addAll(fill, line, separator())
+
         def snap = checkBox('Snap to grid')
         snap.selectedProperty().bindBidirectional(surface.snapToGridProperty())
         def dark = checkBox('Dark', onAction: { Theme.setDark(surface.scene, it.source.selected) })
@@ -121,7 +116,7 @@ GroovyFX.start {
         describe = {
             def tool = palette.selectedTool
             def names = surface.selection.collect { it.id ?: it.class.simpleName.replace('Diagram', '').toLowerCase() }
-            def howTo = !tool ? null : lines[tool.id] ? 'drag from one shape to another.' : colours[tool.id] ? 'click a shape.' : 'click the diagram, or drag to draw it to size.'
+            def howTo = !tool ? null : lines[tool.id] ? 'drag from one shape to another.' : 'click the diagram, or drag to draw it to size.'
             status.text = "${Math.round(surface.zoom * 100)}%   " + (tool ? "$tool.label: $howTo Escape puts it down." : names ? "Selected: ${names.join(', ')}" : 'Ctrl+wheel zooms. Hold Space and drag to move about. Hold Alt to drag without snapping.')
         }
         surface.selection.addListener({ describe() } as javafx.beans.InvalidationListener)

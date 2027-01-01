@@ -7,6 +7,7 @@ import groovy.transform.CompileStatic
 import javafx.beans.property.StringProperty
 import javafx.geometry.Pos
 import javafx.scene.control.Label
+import javafx.scene.paint.Color
 
 /**
  * A frame drawn around other shapes, with an optional title.
@@ -40,6 +41,10 @@ class DiagramFrame extends DiagramShape {
     StringProperty titleProperty() { titleLabel.textProperty() }
     String getTitle() { titleLabel.text }
     void setTitle(String title) { titleLabel.text = title }
+
+    /** Only a tint, so that what is underneath can still be seen. */
+    @Override
+    protected Color shownFill(Color colour) { colour?.deriveColor(0, 1, 1, 0.3d) }
 
     /** Whether the point is within the frame, which is not the same as picking the frame up. */
     boolean surrounds(double x, double y) { getBox().contains(x, y) }

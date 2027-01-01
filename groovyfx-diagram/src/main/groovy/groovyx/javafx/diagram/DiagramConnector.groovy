@@ -13,6 +13,7 @@ import javafx.css.PseudoClass
 import javafx.geometry.Point2D
 import javafx.scene.Group
 import javafx.scene.Node
+import javafx.scene.paint.Color
 import javafx.scene.shape.ClosePath
 import javafx.scene.shape.LineTo
 import javafx.scene.shape.MoveTo
@@ -53,6 +54,8 @@ class DiagramConnector extends Group implements DiagramElement {
     private final Group labelLayer = new Group()
     private List<Point2D> points = []
     private boolean chosen
+    private final DiagramColors colours = new DiagramColors(this)
+    private Color stroke
 
     private final ChangeListener<Object> update = { a, b, c -> reroute() } as ChangeListener<Object>
 
@@ -209,6 +212,14 @@ class DiagramConnector extends Group implements DiagramElement {
     ObjectProperty<Mark> targetMarkProperty() { targetMark }
     Mark getTargetMark() { targetMark.get() }
     void setTargetMark(Mark mark) { targetMark.set(mark) }
+
+    @Override Color getStroke() { stroke }
+
+    @Override
+    void setStroke(Color colour) {
+        stroke = colour
+        colours.write(['-diagram-line': colour])
+    }
 
     boolean isDashed() { !line.strokeDashArray.isEmpty() }
     void setDashed(boolean dashed) { line.strokeDashArray.setAll(dashed ? [7d, 4d] : [] as List<Double>) }

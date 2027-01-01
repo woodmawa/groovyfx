@@ -23,6 +23,8 @@ import javafx.geometry.Orientation
 import javafx.geometry.Point2D
 import javafx.scene.AccessibleRole
 import javafx.scene.Group
+import javafx.scene.Cursor
+import javafx.scene.paint.Color
 import javafx.scene.Node
 import javafx.scene.control.ScrollBar
 import javafx.scene.input.DataFormat
@@ -321,6 +323,17 @@ class DiagramSurface extends Region {
         edit('Ungroup') { chosen.each { it.groupId = null } }
     }
 
+    /** Colour the inside of the selected shapes, or give them back the stylesheet's colour with null. */
+    void fillSelection(Color colour) {
+        List<DiagramShape> chosen = selectedShapes
+        edit('Fill colour') { chosen.each { it.fill = colour } }
+    }
+
+    /** Colour the selected connectors and the outlines of the selected shapes. Null is the stylesheet's colour. */
+    void strokeSelection(Color colour) {
+        edit('Line colour') { selection.each { it.stroke = colour } }
+    }
+
     // ---- tools
 
     /**
@@ -337,6 +350,10 @@ class DiagramSurface extends Region {
     void armPlace(Object data, boolean sticky = false) { gestures.armPlace(data, sticky) }
 
     void disarm() { gestures.disarm() }
+
+    /** The pointer over the diagram while a tool is in hand. */
+    Cursor getToolCursor() { gestures.toolCursor }
+    void setToolCursor(Cursor cursor) { gestures.toolCursor = cursor ?: Cursor.CROSSHAIR }
     /** Whether a tool is in hand. Turns false when it is used or put down. */
     ReadOnlyBooleanProperty armedProperty() { gestures.armed.readOnlyProperty }
     boolean isArmed() { gestures.armed.get() }
@@ -456,12 +473,14 @@ class DiagramSurface extends Region {
     Map<String, Object> saveLayout() {
         List<Map<String, Object>> shapeList = shapes.collect { DiagramShape s ->
             ShapeGeometry g = s.geometry
-            ([id: s.id, x: g.x(), y: g.y(), width: g.width(), height: g.height(), group: s.groupId] as Map<String, Object>)
+            ([id: s.id, x: g.x(), y: g.y(), width: g.width(), height: g.height(), group: s.groupId,
+              fill: s.fill?.toString(), stroke: s.stroke?.toString()] as Map<String, Object>)
         }
         List<Map<String, Object>> connectorList = connectors.collect { DiagramConnector c ->
             ([id: c.id, source: c.source?.id, target: c.target?.id,
               sourceAnchor: pair(c.sourceAnchor), targetAnchor: pair(c.targetAnchor),
-              bends: c.bends.collect { pair(it) }, labels: c.labels.collect { pair(it.offset) }] as Map<String, Object>)
+              bends: c.bends.collect { pair(it) }, labels: c.labels.collect { pair(it.offset) },
+              stroke: c.stroke?.toString()] as Map<String, Object>)
         }
         ([shapes: shapeList, connectors: connectorList] as Map<String, Object>)
     }
@@ -476,6 +495,8 @@ class DiagramSurface extends Region {
             order << s
             s.geometry = new ShapeGeometry(m.x as double, m.y as double, m.width as double, m.height as double)
             s.groupId = (String) m.group
+            s.fill = DiagramColors.parse(m.fill)
+            s.stroke = DiagramColors.parse(m.stroke)
         }
         arrangeShapes(order + (shapes - order))
         Map<String, DiagramConnector> lines = connectors.findAll { it.id != null }.collectEntries { [it.id, it] } as Map<String, DiagramConnector>
@@ -486,6 +507,7 @@ class DiagramSurface extends Region {
             if (byId[(String) m.target] != null) c.target = byId[(String) m.target]
             c.sourceAnchor = point(m.sourceAnchor)
             c.targetAnchor = point(m.targetAnchor)
+            c.stroke = DiagramColors.parse(m.stroke)
             c.bends = ((List) m.bends).collect { point(it) }
             List offsets = (List) m.labels
             c.labels.eachWithIndex { ConnectorLabel l, int i -> if (i < offsets.size()) l.offset = point(offsets[i]) }

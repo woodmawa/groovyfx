@@ -72,6 +72,8 @@ class DiagramAddon implements SceneGraphAddon {
             def number = { String key, double otherwise -> attributes.containsKey(key) ? attributes.remove(key) as double : otherwise }
             shape.geometry = new ShapeGeometry(number('x', 0d), number('y', 0d), number('width', -1d), number('height', -1d))
             if (attributes.outline != null) shape.outline = DiagramShape.Outline.valueOf(attributes.remove('outline').toString().toUpperCase())
+            if (attributes.fill != null) shape.fill = DiagramColors.parse(attributes.remove('fill'))
+            if (attributes.stroke != null) shape.stroke = DiagramColors.parse(attributes.remove('stroke'))
             shape
         }
 
@@ -92,6 +94,7 @@ class DiagramAddon implements SceneGraphAddon {
             ['sourceMark', 'targetMark'].each { key ->
                 if (attributes[key] != null) connector[key] = DiagramConnector.Mark.valueOf(attributes.remove(key).toString().toUpperCase())
             }
+            if (attributes.stroke != null) connector.stroke = DiagramColors.parse(attributes.remove('stroke'))
             if (attributes.bends != null) connector.bends = attributes.remove('bends').collect { new Point2D(it[0], it[1]) }
             connector
         }

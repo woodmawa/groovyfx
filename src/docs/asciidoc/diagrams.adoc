@@ -67,6 +67,7 @@ To keep a palette made with `selectTools: true` in step with the tool in hand:
 [source,groovy]
 ----
 palette.selectedToolProperty().addListener({ obs, was, tool ->
+    surface.toolCursor = PaletteView.cursorFor(tool)
     tool ? surface.armPlace(tool.id) : surface.disarm()
 } as ChangeListener)
 surface.armedProperty().addListener({ obs, was, armed -> if (!armed) palette.selectedTool = null } as ChangeListener)
@@ -95,9 +96,20 @@ Use `load` rather than `add` to fill the surface without undo steps.
 can be written as JSON, and `restoreLayout(map)` puts them back. Elements are matched by id. A width or
 height of -1 means that side follows the content.
 
-== Shapes of your own
+== Colours
 
-To colour a shape, whatever its outline, set `-diagram-fill` in its style or your stylesheet.
+`fill` and `stroke` colour a shape, and `stroke` a connector. Null leaves it to the stylesheet, where the
+same colours are `-diagram-fill` and `-diagram-line`. They are undone and saved with the layout.
+
+[source,groovy]
+----
+surface.fillSelection(Color.web('#cfe2ff'))      // every selected shape, as one undo step
+surface.strokeSelection(Color.RED)               // outlines and connectors
+DiagramMenus.install(surface)                    // a right-click menu with both, grouping, stacking and delete
+toolBar.items.addAll(DiagramMenus.fillButton(surface), DiagramMenus.lineButton(surface))
+----
+
+== Shapes of your own
 
 Subclass `DiagramShape` and override `covers` to say where its body is. Connectors stop at its edge.
 Override `anchorAt` to choose where a dropped connector end is pinned.

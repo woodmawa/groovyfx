@@ -5,6 +5,7 @@
  */
 package groovyx.javafx.components
 
+import groovyx.javafx.appsupport.Action
 import groovyx.javafx.components.palette.PaletteGroup
 import groovyx.javafx.components.palette.PaletteItem
 import groovyx.javafx.components.palette.PaletteModel
@@ -14,10 +15,15 @@ import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue
 import javafx.css.PseudoClass
 import javafx.geometry.Pos
+import javafx.scene.Cursor
+import javafx.scene.ImageCursor
+import javafx.scene.Group
 import javafx.scene.Node
+import javafx.scene.SnapshotParameters
 import javafx.scene.control.*
 import javafx.scene.image.Image
 import javafx.scene.image.ImageView
+import javafx.scene.effect.DropShadow
 import javafx.scene.input.ClipboardContent
 import javafx.scene.input.DataFormat
 import javafx.scene.input.DragEvent
@@ -27,6 +33,8 @@ import javafx.scene.layout.BorderPane
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
+import javafx.scene.paint.Color
+import javafx.scene.shape.Line
 
 /**
  * Generic palette container supporting two rendering strategies:
@@ -75,6 +83,13 @@ class PaletteView extends BorderPane {
     /** Whether a click picks a tool and keeps it highlighted, rather than being like pressing a button. */
     boolean selectTools = false
 
+    /**
+     * Actions to show as small buttons along the top, such as zoom in and zoom out. With selectTools on,
+     * an arrow comes before them: the plain pointer, highlighted while no tool is in hand.
+     */
+    private List<Action> stripActions
+    private ToggleButton arrowButton
+
     /** Rendering strategy — can be changed at any time; the view is rebuilt. */
     RenderStrategy renderStrategy = RenderStrategy.TREE_VIEW
 
@@ -87,6 +102,7 @@ class PaletteView extends BorderPane {
     // ---- TREE_VIEW UI parts
     private final ToggleButton createBtn = new ToggleButton("Create")
     private final ToggleButton exploreBtn = new ToggleButton("Explore")
+    private ToolBar treeBar
     private final TreeView<Object> tree = new TreeView<>()
     private final TreeItem<Object> root = new TreeItem<>("ROOT")
 
@@ -107,12 +123,72 @@ class PaletteView extends BorderPane {
     PaletteItem getSelectedTool() { selectedToolProperty.get() }
     void setSelectedTool(PaletteItem item) { selectedToolProperty.set(item) }
 
+    List<Action> getStripActions() { stripActions }
+    void setStripActions(List<Action> actions) {
+        stripActions = actions
+        showTop()
+    }
+
+    void setSelectTools(boolean select) {
+        selectTools = select
+        showTop()
+    }
+
+    private void showTop() {
+        arrowButton = null
+        def rows = []
+        if (stripActions != null) rows << buildStrip()
+        if (renderStrategy == RenderStrategy.TREE_VIEW) rows << treeBar
+        setTop(rows.size() > 1 ? new VBox(*rows) : rows ? rows[0] : null)
+    }
+
+    private ToolBar buildStrip() {
+        def strip = new ToolBar()
+        strip.styleClass.add('palette-strip')
+        if (selectTools) {
+            arrowButton = new ToggleButton(null, new Icon(iconName: 'pointer', size: 16))
+            arrowButton.styleClass.add('palette-item')
+            arrowButton.accessibleText = 'Select'
+            arrowButton.tooltip = new Tooltip('Select')
+            arrowButton.selected = getSelectedTool() == null
+            arrowButton.setOnAction {
+                setSelectedTool(null)
+                arrowButton.selected = true     // it isn't put down by clicking it again
+            }
+            strip.items.add(arrowButton)
+        }
+        stripActions.each { Action action ->
+            def b = new IconButton(action: action, iconSize: 16d)
+            b.contentDisplay = ContentDisplay.GRAPHIC_ONLY
+            b.styleClass.add('palette-item')
+            b.accessibleText = action.name
+            b.tooltip = new Tooltip(action.name)
+            strip.items.add(b)
+        }
+        strip
+    }
+
+    /** A pointer to draw with: a cross with the tool's icon beside it. */
+    static Cursor cursorFor(PaletteItem item) {
+        if (!item?.icon || !Icon.isBuiltIn(item.icon)) return Cursor.CROSSHAIR
+        def ink = Color.web('#1f2328')
+        def icon = new Icon(iconName: item.icon, size: 15, fill: ink)
+        icon.relocate(16, 16)
+        def cross = [new Line(1.5, 9.5, 17.5, 9.5), new Line(9.5, 1.5, 9.5, 17.5)]
+        cross*.stroke = ink
+        def drawing = new Group(*cross, icon)
+        drawing.effect = new DropShadow(javafx.scene.effect.BlurType.ONE_PASS_BOX, Color.WHITE, 3, 0.95, 0, 0)   // seen on a dark diagram too
+        def image = new Group(drawing).snapshot(new SnapshotParameters(fill: Color.TRANSPARENT,
+                viewport: new javafx.geometry.Rectangle2D(0, 0, 32, 32)), null)
+        new ImageCursor(image, 9, 9)
+    }
+
     void setRenderStrategy(RenderStrategy strategy) {
         if (strategy == null || strategy == renderStrategy) return
         renderStrategy = strategy
-        setTop(null)
         setLeft(null)
         buildUI()
+        showTop()
         rebuildContent(getModel())
     }
 
@@ -137,8 +213,8 @@ class PaletteView extends BorderPane {
         expandAllBtn.tooltip = new Tooltip("Expand all")
         def collapseAllBtn = new Button("-")
         collapseAllBtn.tooltip = new Tooltip("Collapse all")
-        def tb = new ToolBar(expandAllBtn, collapseAllBtn)
-        setTop(tb)
+        treeBar = new ToolBar(expandAllBtn, collapseAllBtn)
+        showTop()
 
         // ---- left rail
         def tg = new ToggleGroup()
@@ -333,6 +409,7 @@ class PaletteView extends BorderPane {
 
     private void showSelectedTool() {
         PaletteItem tool = getSelectedTool()
+        arrowButton?.selected = tool == null
         itemButtons.each { item, button -> button.pseudoClassStateChanged(SELECTED, item.is(tool)) }
         closedMarkers*.call()
         if (renderStrategy != RenderStrategy.TREE_VIEW || tree.selectionModel.selectedItem?.value.is(tool)) return

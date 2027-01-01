@@ -178,7 +178,9 @@ on the classpath.
 
 Set `selectTools: true` for a toolbox. A click then picks a tool, which stays highlighted as `selectedTool`
 until it is clicked again, another is picked, or you set `selectedTool` to null. Listen to
-`selectedToolProperty()`.
+`selectedToolProperty()`. `stripActions: [zoomIn, zoomOut]` adds a row of small buttons along the top, after
+an arrow that is highlighted while no tool is picked. `PaletteView.cursorFor(item)` is a pointer with the
+tool's icon beside it.
 
 === Stepper / Wizard (v1.2)
 

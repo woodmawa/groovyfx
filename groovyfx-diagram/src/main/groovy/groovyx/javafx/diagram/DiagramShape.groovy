@@ -13,6 +13,7 @@ import javafx.geometry.Bounds
 import javafx.geometry.Point2D
 import javafx.scene.Node
 import javafx.scene.layout.StackPane
+import javafx.scene.paint.Color
 
 /**
  * A box on a {@link DiagramSurface}. Put any nodes inside it.
@@ -47,6 +48,8 @@ class DiagramShape extends StackPane implements DiagramElement {
 
     private final ObjectProperty<String> groupId = new SimpleObjectProperty<>(this, 'groupId')
     private boolean chosen
+    private final DiagramColors colours = new DiagramColors(this)
+    private Color fill, stroke
 
     DiagramShape() {
         styleClass.add('diagram-shape')
@@ -109,6 +112,21 @@ class DiagramShape extends StackPane implements DiagramElement {
     Point2D anchorAt(double x, double y, double tolerance) {
         attachmentPoints.find { Point2D p -> pointAt(p).distance(x, y) <= tolerance }
     }
+
+    /** The colour inside, or null to leave it to the stylesheet. Text turns dark or light to suit. */
+    Color getFill() { fill }
+    void setFill(Color colour) { fill = colour; writeColours() }
+
+    @Override Color getStroke() { stroke }
+    @Override void setStroke(Color colour) { stroke = colour; writeColours() }
+
+    private void writeColours() {
+        Color inside = shownFill(fill)
+        colours.write(['-diagram-fill': inside, '-fx-text-background-color': DiagramColors.textOn(inside), '-diagram-line': stroke])
+    }
+
+    /** What the shape draws for this fill. */
+    protected Color shownFill(Color colour) { colour }
 
     ObjectProperty<String> groupIdProperty() { groupId }
     String getGroupId() { groupId.get() }
