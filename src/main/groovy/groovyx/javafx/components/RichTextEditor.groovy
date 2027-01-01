@@ -5,6 +5,7 @@ package groovyx.javafx.components
 
 import javafx.beans.value.ChangeListener
 import javafx.concurrent.Worker
+import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.ToggleButton
 import javafx.scene.control.ToolBar
@@ -38,8 +39,19 @@ class RichTextEditor extends StackPane {
         editor.setMinHeight(90)
         editor.setPrefHeight(200)
         children.add(editor)
-        focusWithinProperty().addListener({ obs, was, now -> now ? begin() : commit() } as ChangeListener)
+        // focusWithin stays on when this is moved to another parent, so it can't be relied on
+        def moved = { obs, was, now -> isInUse() ? begin() : commit() } as ChangeListener
+        sceneProperty().addListener({ obs, was, now ->
+            was?.focusOwnerProperty()?.removeListener(moved)
+            now?.focusOwnerProperty()?.addListener(moved)
+            moved.changed(null, null, null)
+        } as ChangeListener)
         editor.skinProperty().addListener({ obs, was, now -> if (now) javafx.application.Platform.runLater { prepare() } } as ChangeListener)
+    }
+
+    private boolean isInUse() {
+        for (Node n = scene?.focusOwner; n != null; n = n.parent) if (n.is(this)) return true
+        false
     }
 
     private WebView getPage() { editor.lookup('.web-view') as WebView }
@@ -57,8 +69,9 @@ class RichTextEditor extends StackPane {
 
     /** Hand over what has been typed, if anything has. */
     void commit() {
+        if (!editing) return
         def now = current(), was = before
-        if (!isFocusWithin()) {
+        if (!isInUse()) {
             editing = false
             before = null
         } else if (now != null) {
@@ -97,18 +110,26 @@ class RichTextEditor extends StackPane {
         addButtons()
     }
 
+    private static final String TABLE = '<table border="1"><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></table><p></p>'
+
+    /** What the editor leaves out, put beside bold and underline, and undo and redo at the front. */
     private void addButtons() {
         def bar = editor.lookup('.bottom-toolbar') as ToolBar
         if (!bar?.items) return
         buttonsAdded = true
-        int at = bar.items.findLastIndexOf { it instanceof ToggleButton } + 1     // beside bold and underline
-        ['superscript': ['x\u00b2', 'Raised'], 'subscript': ['x\u2082', 'Lowered']].each { command, words ->
-            def button = new Button(words[0])
-            button.id = command
-            button.focusTraversable = false
-            button.tooltip = new Tooltip(words[1])
-            button.setOnAction { page?.engine?.executeScript("document.execCommand('$command')") }
-            bar.items.add(at++, button)
-        }
+        int at = bar.items.findLastIndexOf { it instanceof ToggleButton } + 1
+        bar.items.addAll(at, [command('superscript', 'x\u00b2', 'Raised'), command('subscript', 'x\u2082', 'Lowered'),
+                              command('insertHTML', '\u229e', 'Insert a table', TABLE)])
+        bar.items.addAll(0, [command('undo', new Icon(iconName: 'undo', size: 14), 'Undo'), command('redo', new Icon(iconName: 'redo', size: 14), 'Redo')])
+    }
+
+    private Button command(String name, Object face, String words, String value = '') {
+        def button = face instanceof Icon ? new Button(null, face) : new Button(face.toString())
+        button.id = name
+        button.focusTraversable = false
+        button.tooltip = new Tooltip(words)
+        button.accessibleText = words
+        button.setOnAction { page?.engine?.executeScript("document.execCommand('$name', false, '$value')") }
+        button
     }
 }

@@ -164,7 +164,7 @@
 .groovyfx-section-tabs { -fx-background-color: -gfx-surface-alt; -fx-border-color: transparent -gfx-border transparent transparent; }
 .groovyfx-section-tab {
     -fx-background-color: transparent; -fx-background-radius: 0; -fx-background-insets: 0;
-    -fx-alignment: center-left; -fx-padding: 5 14 5 11; -fx-text-fill: -gfx-text;
+    -fx-alignment: center-left; -fx-padding: 3 12 3 9; -fx-text-fill: -gfx-text;
     -fx-border-color: transparent; -fx-border-width: 0 0 0 3;
 }
 .groovyfx-section-tab:hover { -fx-background-color: -gfx-border; }

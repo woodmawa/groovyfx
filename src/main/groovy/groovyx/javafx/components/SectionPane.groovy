@@ -11,6 +11,7 @@ import javafx.scene.control.ToggleButton
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.BorderPane
+import javafx.scene.layout.Region
 import javafx.scene.layout.VBox
 
 /**
@@ -47,7 +48,8 @@ class SectionPane extends BorderPane {
         list.fitToHeight = true
         list.hbarPolicy = ScrollPane.ScrollBarPolicy.NEVER
         list.styleClass.add('groovyfx-section-list')
-        list.minWidth = 0
+        list.minWidth = Region.USE_PREF_SIZE
+        list.minHeight = 0
         setLeft(list)
         tabs.addEventFilter(KeyEvent.KEY_PRESSED) { KeyEvent e ->
             def step = [(KeyCode.DOWN): 1, (KeyCode.UP): -1][e.code]
@@ -84,8 +86,18 @@ class SectionPane extends BorderPane {
         def b = new ToggleButton(name)
         b.styleClass.add('groovyfx-section-tab')
         b.maxWidth = Double.MAX_VALUE
+        b.minWidth = Region.USE_PREF_SIZE
         b.setOnAction { select(name) }
         b
+    }
+
+    /** Wide enough for the longest name in bold, and for a scroll bar, so that choosing one moves nothing. */
+    @Override
+    protected void layoutChildren() {
+        def list = (ScrollPane) getLeft()
+        double longest = tabs.children.collect { ToggleButton b -> b.prefWidth(-1) }.max() ?: 0
+        list.prefWidth = Math.ceil(Math.max(list.prefWidth, longest + 22))
+        super.layoutChildren()
     }
 
     void select(String name) {
