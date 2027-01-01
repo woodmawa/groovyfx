@@ -8,18 +8,19 @@ import groovyx.javafx.components.palette.PaletteModel
 /**
  * Demonstrates both PaletteView rendering strategies:
  *  - TREE_VIEW (left panel) — default hierarchical tree with mode rail
- *  - TITLED_PANE (right panel) — collapsible TitledPane groups with button items
+ *  - TITLED_PANE (right panel) — collapsible groups with button items. Opening one closes the other, unless it is pinned
  */
 GroovyFX.start {
     def model = new PaletteModel(groups: [
-        new PaletteGroup(label: "Shapes", expanded: true, items: [
+        new PaletteGroup(label: "Shapes", icon: "box", expanded: true, items: [
             new PaletteItem(id: "rect",    label: "Rectangle",  icon: null, enabled: true),
             new PaletteItem(id: "circle",  label: "Circle",     icon: null, enabled: true),
             new PaletteItem(id: "polygon", label: "Polygon",    icon: null, enabled: false),
         ]),
-        new PaletteGroup(label: "Connectors", expanded: true, items: [
+        new PaletteGroup(label: "Connectors", icon: "line", expanded: true, items: [
             new PaletteItem(id: "line",  label: "Line",    enabled: true),
-            new PaletteItem(id: "arrow", label: "Arrow",   enabled: true),
+            new PaletteItem(id: "arrow", label: "Arrow",   enabled: true, items: [
+                new PaletteItem(id: "elbow", label: "Right-angled arrow", enabled: true)]),
         ])
     ])
 

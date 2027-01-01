@@ -176,11 +176,18 @@ Items can be dragged out: the dragboard holds the item's `id` under `PaletteView
 with `items` of its own opens to show those related tools. `icon` is a built-in icon name or an image
 on the classpath.
 
+With `TITLED_PANE`, opening a group closes the others. The pin in a group's header keeps it open
+(`pinned: true` on the `PaletteGroup` starts it that way), and `concertina: false`, or a right click on a
+header, lets them all stay open. Give a `PaletteGroup` an `icon` to show it in the header.
+
 Set `selectTools: true` for a toolbox. A click then picks a tool, which stays highlighted as `selectedTool`
 until it is clicked again, another is picked, or you set `selectedTool` to null. Listen to
 `selectedToolProperty()`. `stripActions: [zoomIn, zoomOut]` adds a row of small buttons along the top, after
 an arrow that is highlighted while no tool is picked. `PaletteView.cursorFor(item)` is a pointer with the
 tool's icon beside it.
+
+`stripTools: [note]` puts tools there too. One with `items` gets a drop-down of itself and those, and shows
+the one picked last. To use icons of your own, subclass `PaletteView` and override `iconFor(name)`.
 
 === Stepper / Wizard (v1.2)
 

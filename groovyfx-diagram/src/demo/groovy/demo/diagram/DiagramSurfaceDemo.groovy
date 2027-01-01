@@ -27,17 +27,19 @@ import static groovyx.javafx.diagram.DiagramConnector.Routing
 GroovyFX.start {
     SceneGraphBuilder sgb = delegate as SceneGraphBuilder
     sgb.with {
+        def note = new PaletteItem(id: 'note', label: 'Note', icon: 'note')
         def tools = new PaletteModel(groups: [
-            new PaletteGroup(label: 'Shapes', items: [
+            new PaletteGroup(label: 'Shapes', icon: 'box', items: [
                 new PaletteItem(id: 'box', label: 'Box', icon: 'box', tooltip: 'Click, then click or drag on the diagram. Or drag it there.', items: [
-                    new PaletteItem(id: 'oval', label: 'Oval', icon: 'ellipse'),
-                    new PaletteItem(id: 'note', label: 'Note', icon: 'note')]),
-                new PaletteItem(id: 'frame', label: 'Frame', icon: 'frame')]),
-            new PaletteGroup(label: 'Lines', items: [
+                    new PaletteItem(id: 'oval', label: 'Oval', icon: 'ellipse')]),
+                new PaletteItem(id: 'frame', label: 'Frame', icon: 'frame'),
+                note]),
+            new PaletteGroup(label: 'Lines', icon: 'line', items: [
                 new PaletteItem(id: 'line', label: 'Line', icon: 'line', items: [
                     new PaletteItem(id: 'arrow', label: 'Arrow', icon: 'arrow'),
-                    new PaletteItem(id: 'elbow', label: 'Right-angled', icon: 'elbow'),
-                    new PaletteItem(id: 'owns', label: 'Diamond', icon: 'line')])])])
+                    new PaletteItem(id: 'elbow', label: 'Right-angled', icon: 'elbow')]),
+                new PaletteItem(id: 'owns', label: 'Diamond', icon: 'line')])])
+
         def lines = [
             line : { from, to -> new DiagramConnector(from, to) },
             arrow: { from, to -> new DiagramConnector(from, to).tap { targetMark = Mark.ARROW; dashed = true; addLabel('uses') } },
@@ -102,6 +104,7 @@ GroovyFX.start {
             }
         }
         palette.stripActions = [surface.zoomInAction, surface.zoomOutAction]
+        palette.stripTools = [note]
         DiagramMenus.install(surface)      // the right-click menu
         def fill = DiagramMenus.fillButton(surface), line = DiagramMenus.lineButton(surface)
         fill.graphic = icon(iconName: 'fill')
