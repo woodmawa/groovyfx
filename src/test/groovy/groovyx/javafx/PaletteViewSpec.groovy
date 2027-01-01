@@ -156,23 +156,50 @@ class PaletteViewSpec extends Specification {
         then: highlighted(pv) == []
     }
 
-    def "a closed group, and a closed list of related tools, show that the selected tool is inside"() {
+    def "a closed group, and a closed list within a list, show that the selected tool is inside"() {
         given:
-        def pv = new PaletteView(renderStrategy: "TITLED_PANE" as PaletteView.RenderStrategy, selectTools: true, model: toolbox())
+        def deep = new PaletteItem(id: 'deep', label: 'Deep')
+        def box = new PaletteItem(id: 'box', label: 'Box', items: [new PaletteItem(id: 'more', label: 'More', items: [deep])])
+        def pv = new PaletteView(renderStrategy: PaletteView.RenderStrategy.TITLED_PANE, selectTools: true, model: new PaletteModel(groups: [
+                new PaletteGroup(label: 'Shapes', items: [box]), new PaletteGroup(label: 'Lines', items: [new PaletteItem(id: 'line', label: 'Line')])]))
         def (shapes, lines) = pv.titledPaneContainer.children
         def marked = { node -> node.pseudoClassStates*.pseudoClassName.contains("holds-selected") }
-        def box = pv.itemButtons.values().find { it.text == "Box" }
-        def arrow = box.parent.children[0]
+        def arrow = pv.expandArrows[box]
 
-        when: pv.selectedTool = pv.model.groups[0].items[0].items[0]
-        then: marked(box) && !marked(shapes)
+        when: pv.selectedTool = deep
+        then: marked(arrow.parent) && !marked(shapes)
         when: arrow.fire()
-        then: !marked(box)
-        when:
-        shapes.expanded = false
+        then: !marked(arrow.parent)
+        when: shapes.expanded = false
         then: marked(shapes) && !marked(lines)
         when: pv.selectedTool = null
         then: !marked(shapes)
+    }
+
+    def "a related tool that is picked takes its item's place, and the item goes in the list"() {
+        given:
+        def usage = new PaletteItem(id: 'usage', label: 'Usage', items: ['Abstraction', 'Trace'].collect { new PaletteItem(id: it, label: it) })
+        def model = new PaletteModel(groups: [new PaletteGroup(label: 'Lines', items: [usage])])
+        def pv = new PaletteView(renderStrategy: PaletteView.RenderStrategy.TITLED_PANE, selectTools: true, stripTools: [usage], model: model)
+        def row = { pv.expandArrows[usage].parent }
+        def shown = { [row().children[1].text] + row().parent.children[1].children*.text }
+        def pick = { String name -> pv.itemButtons.values().find { it.text == name }.fire() }
+        expect: shown() == ['Usage', 'Abstraction', 'Trace']
+        when:
+        pv.expandArrows[usage].fire()
+        pick('Abstraction')
+        then: shown() == ['Abstraction', 'Usage', 'Trace'] && highlighted(pv) == ['Abstraction'] && usage.expanded
+        pv.top.items.last().children[0].accessibleText == 'Abstraction'
+        when: "it is used, and the palette is rebuilt"
+        pv.selectedTool = null
+        pv.model = new PaletteModel(groups: [])
+        pv.model = model
+        then: shown() == ['Abstraction', 'Usage', 'Trace']
+        when: pick('Usage')
+        then: shown() == ['Usage', 'Abstraction', 'Trace']
+        when: "one is picked in the strip"
+        pv.top.items.last().children[1].items[2].fire()
+        then: shown() == ['Trace', 'Usage', 'Abstraction']
     }
 
     def "the strip's arrow is the active tool whenever no other is"() {
@@ -213,7 +240,7 @@ class PaletteViewSpec extends Specification {
         expect: opened(pv) == ['One']
         when: toggle(pv, 'Two')
         then: opened(pv) == ['Two']
-        !pinOf(pv, 'One').visible && pinOf(pv, 'Two').visible
+        !pinOf(pv, 'One').parent.visible && pinOf(pv, 'Two').parent.visible
         when:
         pinOf(pv, 'Two').fire()
         toggle(pv, 'Three')
@@ -230,11 +257,40 @@ class PaletteViewSpec extends Specification {
 
     def "sections stay as they are with concertina off, and the model keeps what the user did"() {
         given: def pv = sections(concertina: false)
-        expect: opened(pv) == ['One', 'Two', 'Three'] && !pinOf(pv, 'One').visible
+        expect: opened(pv) == ['One', 'Two', 'Three'] && !pinOf(pv, 'One').parent.visible
         when: toggle(pv, 'Two')
         then: opened(pv) == ['One', 'Three'] && !pv.model.groups[1].expanded
         when: pv.concertina = true
         then: opened(pv) == ['One']
+    }
+
+    def "opening a tool's related tools closes those beside it, apart from pinned ones, and a rebuild keeps them"() {
+        given:
+        def items = ['A', 'B', 'C'].collect { new PaletteItem(id: it, label: it, items: [new PaletteItem(id: it + 1, label: it + 1)]) }
+        def elsewhere = new PaletteItem(id: 'D', label: 'D', expanded: true, items: [new PaletteItem(id: 'D1', label: 'D1')])
+        def model = new PaletteModel(groups: [new PaletteGroup(label: 'One', items: items), new PaletteGroup(label: 'Two', items: [elsewhere])])
+        def pv = new PaletteView(renderStrategy: PaletteView.RenderStrategy.TITLED_PANE, model: model)
+        def open = { items.findAll { it.expanded }*.id }
+        def arrow = { pv.expandArrows[it] }
+        def pin = { arrow(it).parent.children.last().children[0] }
+        when: arrow(items[0]).fire()
+        then: open() == ['A'] && pin(items[0]).parent.visible && !pin(items[1]).parent.visible
+        when: arrow(items[1]).fire()
+        then: open() == ['B'] && elsewhere.expanded
+        when:
+        pin(items[1]).fire()
+        arrow(items[2]).fire()
+        then: open() == ['B', 'C']
+        when: "another model is shown, and then this one again"
+        pv.model = new PaletteModel(groups: [])
+        pv.model = model
+        then: open() == ['B', 'C'] && arrow(items[1]).selected && pin(items[1]).selected
+        when: pin(items[1]).fire()
+        then: open() == ['B']
+        when:
+        pv.concertina = false
+        arrow(items[0]).fire()
+        then: open() == ['A', 'B'] && !pin(items[0]).parent.visible
     }
 
     def "a click on the pin pins the section and doesn't close it"() {

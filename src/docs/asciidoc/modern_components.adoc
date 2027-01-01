@@ -178,11 +178,13 @@ on the classpath.
 
 With `TITLED_PANE`, opening a group closes the others. The pin in a group's header keeps it open
 (`pinned: true` on the `PaletteGroup` starts it that way), and `concertina: false`, or a right click on a
-header, lets them all stay open. Give a `PaletteGroup` an `icon` to show it in the header.
+header, lets them all stay open. An item's related tools work the same way among the items beside it, with
+a pin of their own, and `expanded: true` on the `PaletteItem` starts them open. Give a `PaletteGroup` an `icon` to show it in the header.
 
 Set `selectTools: true` for a toolbox. A click then picks a tool, which stays highlighted as `selectedTool`
 until it is clicked again, another is picked, or you set `selectedTool` to null. Listen to
-`selectedToolProperty()`. `stripActions: [zoomIn, zoomOut]` adds a row of small buttons along the top, after
+`selectedToolProperty()`. Picking a related tool puts it in its item's place, and the item in the list, so the
+one used last is always the one on offer. `stripActions: [zoomIn, zoomOut]` adds a row of small buttons along the top, after
 an arrow that is highlighted while no tool is picked. `PaletteView.cursorFor(item)` is a pointer with the
 tool's icon beside it.
 
