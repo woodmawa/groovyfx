@@ -207,6 +207,7 @@ contributor(CLOSURE_CTX) {
         nodeMethod('sectionPane', 'groovyx.javafx.components.SectionPane')
         nodeMethod('editTable', 'groovyx.javafx.components.EditTable')
         nodeMethod('richTextEditor', 'groovyx.javafx.components.RichTextEditor')
+        nodeMethod('settingsPane', 'groovyx.javafx.components.SettingsPane')
         nodeMethod('propertySheet', 'groovyx.javafx.components.PropertySheet')
         nodeMethod('propertyItem', 'groovyx.javafx.components.PropertyItem')
         nodeMethod('popover', 'groovyx.javafx.components.Popover')

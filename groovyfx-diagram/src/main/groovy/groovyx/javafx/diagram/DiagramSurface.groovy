@@ -444,7 +444,7 @@ class DiagramSurface extends Region {
     void zoomToFit() {
         layout()
         Bounds all = contentBounds
-        if (all == null || viewport.width <= 0) return
+        if (all == null || viewport.width <= 0 || viewport.height <= 0) return
         double margin = 24
         zoom.set(Math.max(MIN_ZOOM, Math.min(1d, Math.min((viewport.width - 2 * margin) / Math.max(1d, all.width),
                 (viewport.height - 2 * margin) / Math.max(1d, all.height)))))

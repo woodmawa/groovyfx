@@ -131,6 +131,22 @@ Looks and options are undone and saved with the layout.
 In the stylesheet the outline is the shape's border, and the inside is painted with `-diagram-paint`, which is
 `-diagram-fill` unless it fades.
 
+=== Themes
+
+A `DiagramTheme` is a look for each kind of element, under one name. The application decides what the kinds are. It only
+changes what it is applied to, so give it to new elements as they are made; those already drawn keep their look.
+
+[source,groovy]
+----
+def warm = new DiagramTheme('Warm', [step: DiagramTheme.part(fill: '#fff3b0', stroke: '#8f7d1e')])
+warm.apply(shape, 'decision', 'step')            // as a decision, or as a step when there is nothing for decisions
+def pane = new ThemePane([step: sampleStep, flow: sampleFlow], [DiagramTheme.PLAIN, warm])
+pane.onChange = { theme -> forNewElements = theme }
+----
+
+`ThemePane` draws the application's own samples in the theme, and the user changes it by changing them. `toMap` and
+`DiagramTheme.of` are for saving.
+
 == Shapes of your own
 
 Subclass `DiagramShape` and override `covers` to say where its body is. Connectors stop at its edge.

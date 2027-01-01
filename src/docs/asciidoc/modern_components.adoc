@@ -372,6 +372,29 @@ sectionPane {
 Throw an `IllegalArgumentException` from `write` to refuse a value, with the message for the user. `richTextEditor`
 keeps only harmless formatting: `SimpleHtml.clean` removes scripts, pictures and anything else that could run or fetch.
 
+=== Settings
+
+`settingsPane` is a preferences window: pages down the left, a box that finds settings by their words, and nothing
+changed until it is applied.
+
+[source,groovy]
+----
+def settings = new SettingsPane(scopes: [document: 'This document', fresh: 'New documents'],
+        defaults: [grid: false, icons: 'small', family: null, size: null],
+        onApply: { scope, values -> save(scope, values) })
+settings.page('Drawing') {
+    heading('Help with drawing')
+    check('grid', 'Show a grid')
+    choice('icons', 'Size of icons', [small: 'Small', large: 'Large'])
+    font('family', 'size', 'Lettering')
+}
+settings.setValues([grid: true], 'document')
+settings.dialog(title: 'Preferences', owner: stage).showAndWait()
+----
+
+`scopes` are the places the same settings can be kept, and each page gets a switch between them; leave them out when there
+is only one. `custom` puts a control of your own on a page.
+
 === Property sheet
 
 Edits an object's properties, each with an editor that suits it. With no items it lists what it can edit.

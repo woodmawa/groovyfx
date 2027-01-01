@@ -24,6 +24,7 @@ import groovyx.javafx.components.ColorPanel
 import groovyx.javafx.components.ColorSelector
 import groovyx.javafx.components.DateTimePicker
 import groovyx.javafx.components.RichTextEditor
+import groovyx.javafx.components.SettingsPane
 import groovyx.javafx.components.TimePicker
 import groovyx.javafx.event.GroovyEventHandler
 import groovyx.javafx.factory.*
@@ -191,6 +192,7 @@ trait ControlRegistrations {
         registerFactory("editTable",                new EditTableFactory())
         ["text", "choice", "check"].each { String kind -> registerFactory(kind + "Column", new EditTableFactory.Column(kind)) }
         registerFactory("richTextEditor",           new PlainNodeFactory(RichTextEditor))
+        registerFactory("settingsPane",             new PlainNodeFactory(SettingsPane))
 
         registerFactory("propertySheet",            new PropertySheetFactory())
         registerFactory("propertyItem",             new PropertySheetFactory.Item())

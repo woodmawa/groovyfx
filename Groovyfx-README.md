@@ -205,6 +205,7 @@ See `docs/SWING-DEPENDENCY-AUDIT.md` for full details.
 - `propertySheet`
 - `colorSelector` and `colorButton`
 - `sectionPane`, `editTable` and `richTextEditor`
+- `settingsPane` — preferences in pages, with search, and applied together
 - Fixes to `checkTreeView`, `dataGrid`, `numberField`, `currencyField` and check boxes in forms
 - `runDemo` Gradle task: `./gradlew runDemo -Pdemo=PickersDemo`
 - CI set up for Linux, Windows and macOS

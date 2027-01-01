@@ -192,6 +192,23 @@
 .groovyfx-section-tab:selected { -fx-background-color: -gfx-surface; -fx-border-color: -gfx-accent; -fx-font-weight: bold; }
 .groovyfx-section-tab:focus-visible { -fx-border-color: -gfx-accent; -fx-border-width: 1 1 1 3; }
 
+/* ---- Settings ---- */
+.groovyfx-settings-pane { -fx-background-color: -gfx-surface; -fx-pref-width: 880; -fx-pref-height: 600; }
+.groovyfx-settings-pane .groovyfx-section-tabs { -fx-min-width: 210; }
+.groovyfx-settings-search { -fx-padding: 10 12 10 12; -fx-border-color: transparent transparent -gfx-border transparent; }
+.groovyfx-settings-head { -fx-padding: 12 16 8 16; }
+.groovyfx-settings-title { -fx-font-size: 1.25em; -fx-font-weight: bold; }
+.groovyfx-settings-heading { -fx-font-weight: bold; -fx-padding: 8 0 0 0; }
+.groovyfx-settings-note, .groovyfx-settings-none { -fx-text-fill: -gfx-text-muted; }
+.groovyfx-settings-none { -fx-padding: 16; }
+.groovyfx-settings-scopes .toggle-button { -fx-background-radius: 0; }
+.groovyfx-settings-scopes .toggle-button:selected { -fx-font-weight: bold; -fx-background-color: -gfx-accent; -fx-text-fill: white; }
+.groovyfx-settings-rows { -fx-padding: 0 16 12 16; -fx-background-color: -gfx-surface; }
+.groovyfx-settings-scroll, .groovyfx-settings-scroll > .viewport { -fx-background-color: -gfx-surface; -fx-padding: 0; -fx-background-insets: 0; }
+.groovyfx-settings-foot { -fx-padding: 8 16 8 16; }
+.groovyfx-setting:found { -fx-background-color: rgba(255, 213, 79, 0.4); -fx-background-radius: 3; }
+.groovyfx-settings-dialog > .content { -fx-padding: 0; }
+
 /* ---- Editable table ---- */
 .groovyfx-edit-table .table-cell .text-field, .groovyfx-edit-table .table-cell .combo-box { -fx-padding: 1 4 1 4; }
 .groovyfx-edit-table .table-cell .check-box { -fx-padding: 0; }

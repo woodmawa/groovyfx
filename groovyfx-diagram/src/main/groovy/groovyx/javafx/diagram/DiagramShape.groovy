@@ -148,10 +148,13 @@ class DiagramShape extends StackPane implements DiagramElement {
     /** Whether the look's corner means anything here. */
     boolean hasCorners() { outline == Outline.RECTANGLE }
 
+    /** Whether the lettering is on the fill, and so has to stand out from it. */
+    protected boolean isTextInside() { true }
+
     private void writeLook() {
         Color inside = shownFill(fill)
         Map<String, Object> css = ['-diagram-fill': (Object) inside, '-diagram-line': stroke,
-                '-fx-text-background-color': look.textColour ?: DiagramColors.textOn(look.fadeTo == null || inside == null ? inside : inside.interpolate(look.fadeTo, 0.5d))]
+                '-fx-text-background-color': look.textColour ?: (isTextInside() ? DiagramColors.textOn(look.fadeTo == null || inside == null ? inside : inside.interpolate(look.fadeTo, 0.5d)) : null)]
         // The outline takes its colour from the lettering, unless the lettering was given one of its own
         if (look.textColour != null && stroke == null) css['-diagram-line'] = NORMAL_TEXT
         css.putAll(look.textStyle())
